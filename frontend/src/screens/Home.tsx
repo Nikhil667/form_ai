@@ -21,9 +21,7 @@ export function Home({ onStartSample }: Props) {
       <header className="flex flex-col items-center gap-3 text-center">
         <img src="/icon.svg" alt="" className="h-16 w-16" />
         <div>
-          <h1 className="text-3xl font-bold text-brand-900">
-            {hi.ui.appName} <span className="font-normal text-slate-300">·</span> {hi.ui.appNameHi}
-          </h1>
+          <h1 className="text-3xl font-bold text-brand-900">{hi.ui.appName}</h1>
           <p className="text-sm font-semibold text-slate-500">{hi.ui.appSubtitle}</p>
         </div>
         <p className="text-lg text-slate-700">{hi.ui.tagline}</p>

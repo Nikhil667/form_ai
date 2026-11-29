@@ -1,4 +1,4 @@
-# Patriq — Build Plan
+# NivaForms — Build Plan
 
 Voice-first form assistant: photograph a form, talk to the app in Hindi, and it tells you
 exactly what to write (in English) and where to write it. First target: a bank cash deposit slip.

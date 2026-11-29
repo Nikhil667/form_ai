@@ -69,9 +69,7 @@ export const hi = {
 
   // UI labels
   ui: {
-    // From पत्र (patra): a letter, a document, the papers people have to fill.
-    appName: "Patriq",
-    appNameHi: "पत्रिक",
+    appName: "NivaForms",
     appSubtitle: "फॉर्म भरने का साथी",
     tagline: "फॉर्म समझिए, अपनी भाषा में। लिखिए, बिना किसी की मदद के।",
     trySample: "बैंक जमा पर्ची से शुरू करें",

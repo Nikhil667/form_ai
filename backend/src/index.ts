@@ -31,5 +31,5 @@ app.use(
 );
 
 app.listen(env.port, () => {
-  console.log(`Patriq backend listening on :${env.port}`);
+  console.log(`NivaForms backend listening on :${env.port}`);
 });
