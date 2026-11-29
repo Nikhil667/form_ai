@@ -91,8 +91,8 @@ unsupported browser, edit from copy sheet, no key / quota used, blurry upload.
 | 3 ✅ | Voice wrappers + flow engine + Guide screen | full slip completed by voice (99 tests; needs real-mic test on phone) |
 | 4 ✅ | Negative flows | all 3 demo error cases work (+ ₹2000 notes, pieces, typing fallback) |
 | 5 ✅ | Real slip image + mapped boxes + copy sheet | highlight lands on the right box (real public-sector bank slip, name blurred) |
-| 6 | Backend AI: extract + normalize + rate limit | upload a photo → fields |
-| 7 | PWA, mobile polish, deploy both | works on phone via live link |
+| 6 ✖ | ~~Backend AI: extract + normalize~~ | dropped for this build (no Gemini); "upload any form" shown as coming soon |
+| 7 ✅ | Phone voice polish (tap-unlock, permission-aware mic, wake lock); deploy frontend on Vercel (owner) | works on phone via https link |
 | 8 | Clean-clone Docker test without key | submission-ready |
 
 ## Submission checklist

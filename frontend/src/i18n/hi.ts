@@ -57,6 +57,16 @@ export const hi = {
   notesMismatch: (notes: string, total: string, amount: string, diff: string) =>
     `आपने बताया: ${notes}। इनका जोड़ ${total} रुपये होता है, पर रक़म ${amount} रुपये लिखी है। ${diff} रुपये का फ़र्क है। नोट फिर से गिनकर बोलिए।`,
 
+  // Microphone / speaker problems
+  mic: {
+    couldNotStart: "माइक शुरू नहीं हो सका। माइक का बटन फिर से दबाइए, या नीचे टाइप कीजिए।",
+    busy: "माइक कोई और ऐप इस्तेमाल कर रहा है। उसे बंद करके फिर से दबाइए।",
+    network: "इंटरनेट की समस्या है। आवाज़ पहचानने के लिए इंटरनेट चाहिए। आप टाइप कर सकते हैं।",
+    blocked: "माइक की अनुमति नहीं मिली। ब्राउज़र में ऊपर ताले (🔒) के निशान पर दबाकर माइक चालू करें, या नीचे टाइप करें।",
+    noHindiVoice:
+      "आपके फ़ोन में हिंदी आवाज़ नहीं मिली। सेटिंग्स में 'टेक्स्ट-टू-स्पीच' में हिंदी जोड़ें। तब तक स्क्रीन पर लिखा पढ़ें।",
+  },
+
   // UI labels
   ui: {
     // From पत्र (patra): a letter, a document, the papers people have to fill.
@@ -68,7 +78,7 @@ export const hi = {
     trySampleSub: "नमूना पर्ची: Cash Deposit Slip",
     uploadForm: "अपने फॉर्म की फोटो लें",
     uploadSoon: "जल्द आ रहा है",
-    aiKeyMissing: "AI key सेट नहीं है, अभी सिर्फ़ नमूना पर्ची चलेगी।",
+    uploadSoonDetail: "बैंक, स्कूल, अस्पताल के किसी भी फॉर्म के लिए। जल्द आ रहा है।",
     language: "आपकी भाषा",
     formLanguage: "फॉर्म की भाषा",
     privacy: "आपकी जानकारी कहीं सेव नहीं होती। पेज बंद करते ही सब मिट जाता है।",

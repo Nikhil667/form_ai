@@ -140,9 +140,8 @@ export function Guide({ form, flow, setFlow, onHome, onReview }: Props) {
 
             {convo.interim && <p className="italic text-slate-500">“{convo.interim}”</p>}
             {convo.micError && <p className="text-sm text-red-700">{convo.micError}</p>}
-            {convo.micBlocked && (
-              <p className="text-sm text-amber-800">माइक की अनुमति नहीं मिली। आप नीचे टाइप करके जवाब दे सकते हैं।</p>
-            )}
+            {convo.micBlocked && <p className="text-sm text-amber-800">{hi.mic.blocked}</p>}
+            {convo.noHindiVoice && !muted && <p className="text-sm text-amber-800">{hi.mic.noHindiVoice}</p>}
           </section>
         ) : (
           <section className="flex flex-col items-center gap-4 py-4 text-center">

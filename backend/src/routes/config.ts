@@ -1,10 +1,9 @@
 import { Router } from "express";
-import { aiEnabled } from "../env.js";
 
 export const configRouter = Router();
 
-// The frontend calls this on startup to decide whether to show AI features
-// (upload any form) or only the built-in sample slip.
+// The frontend calls this on startup to learn which features the server offers.
+// Uploading any form (AI reading) is planned but not part of this build.
 configRouter.get("/config", (_req, res) => {
-  res.json({ aiEnabled: aiEnabled() });
+  res.json({ aiEnabled: false, languages: ["hi"] });
 });

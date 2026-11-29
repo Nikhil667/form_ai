@@ -1,18 +1,14 @@
 # Start everything:   docker compose up --build
 # Then open:          http://localhost:3000
 #
-# No API key is needed to run the app. To enable AI upload of any form, either
-# export GEMINI_API_KEY in your shell or put it in a .env file next to this one.
+# No API keys or .env file needed.
 
 services:
   backend:
     build: ./backend
     environment:
       PORT: "4000"
-      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
-      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-flash-latest}
-      ALLOWED_ORIGIN: "*"
-      EXTRACT_LIMIT_PER_HOUR: ${EXTRACT_LIMIT_PER_HOUR:-10}
+      ALLOWED_ORIGIN: ${ALLOWED_ORIGIN:-*}
     expose:
       - "4000"
     restart: unless-stopped

@@ -1,11 +1,11 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Home } from "./screens/Home";
 import { Guide } from "./screens/Guide";
 import { Review } from "./screens/Review";
 import { sampleSlip } from "./forms/sample-slip";
 import { editField, initFlow, type FlowState } from "./engine/flow";
-import { getConfig, type AppConfig } from "./api/client";
-import { stopSpeaking } from "./voice/speak";
+import { primeSpeech, stopSpeaking } from "./voice/speak";
+import { isSttSupported, requestMic } from "./voice/listen";
 import type { FormDef } from "./types";
 
 type Screen = "home" | "guide" | "review";
@@ -14,18 +14,16 @@ export default function App() {
   const [screen, setScreen] = useState<Screen>("home");
   const [form] = useState<FormDef>(sampleSlip);
   const [flow, setFlow] = useState<FlowState | null>(null);
-  const [config, setConfig] = useState<AppConfig | null>(null);
-
-  useEffect(() => {
-    getConfig().then(setConfig);
-  }, []);
 
   const goHome = () => {
     stopSpeaking();
     setScreen("home");
   };
 
-  const start = () => {
+  // Runs inside the "start" tap: phones only allow speech and the mic prompt from a tap.
+  const start = async () => {
+    primeSpeech(); // must be synchronous within the tap
+    if (isSttSupported()) await requestMic(); // permission prompt now, not mid-question
     setFlow(initFlow(form, { today: new Date() }));
     setScreen("guide");
   };
@@ -64,5 +62,5 @@ export default function App() {
     );
   }
 
-  return <Home config={config} onStartSample={start} />;
+  return <Home onStartSample={start} />;
 }

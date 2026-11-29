@@ -1,7 +1,14 @@
 // Speech-to-text using the browser's Web Speech API (Chrome / Edge; free, no API key).
 // Note: Chrome sends the audio to Google's servers to recognise it. We never store it.
 
-export type ListenError = "no-speech" | "not-allowed" | "network" | "aborted" | "unsupported" | "other";
+export type ListenError =
+  | "no-speech"
+  | "not-allowed"
+  | "audio-capture"
+  | "network"
+  | "aborted"
+  | "unsupported"
+  | "other";
 export type ListenResult = { ok: true; text: string } | { ok: false; error: ListenError };
 
 export interface ListenHandle {
@@ -47,6 +54,35 @@ export function isSttSupported(): boolean {
   return typeof window !== "undefined" && getCtor() !== null;
 }
 
+/** "granted" | "denied" | "prompt" | "unknown" — from the browser's permission settings. */
+export async function micPermission(): Promise<"granted" | "denied" | "prompt" | "unknown"> {
+  try {
+    const status = await navigator.permissions.query({ name: "microphone" as PermissionName });
+    return status.state;
+  } catch {
+    return "unknown"; // Safari/Firefox may not support querying the microphone
+  }
+}
+
+/**
+ * Ask for the microphone inside a tap (the "start" button), so the permission prompt
+ * appears at a natural moment and later automatic listening is allowed.
+ * The stream is closed immediately — speech recognition opens its own.
+ */
+export async function requestMic(timeoutMs = 15000): Promise<boolean> {
+  if (!navigator.mediaDevices?.getUserMedia) return false; // e.g. plain-http page on a phone
+  const ask = navigator.mediaDevices.getUserMedia({ audio: true }).then(
+    (stream) => {
+      stream.getTracks().forEach((t) => t.stop());
+      return true;
+    },
+    () => false,
+  );
+  // Never let an ignored prompt freeze the start button.
+  const timeout = new Promise<boolean>((r) => setTimeout(() => r(false), timeoutMs));
+  return Promise.race([ask, timeout]);
+}
+
 /**
  * Listen for one utterance.
  * @param lang "hi-IN" for Hindi answers, "en-IN" for names/places (returns English letters)
@@ -81,16 +117,15 @@ export function listen(lang: string, onInterim?: (text: string) => void): Listen
       onInterim?.((finalText + interim).trim());
     };
     rec.onerror = (e) => {
-      error =
-        e.error === "no-speech"
-          ? "no-speech"
-          : e.error === "not-allowed" || e.error === "service-not-allowed"
-            ? "not-allowed"
-            : e.error === "network"
-              ? "network"
-              : e.error === "aborted"
-                ? "aborted"
-                : "other";
+      const map: Record<string, ListenError> = {
+        "no-speech": "no-speech",
+        "not-allowed": "not-allowed",
+        "service-not-allowed": "not-allowed",
+        "audio-capture": "audio-capture", // no mic, or another app is using it
+        network: "network",
+        aborted: "aborted",
+      };
+      error = map[e.error] ?? "other";
     };
     rec.onend = () => {
       if (aborted) return resolve({ ok: false, error: "aborted" });

@@ -1,6 +1,6 @@
 import express from "express";
 import cors from "cors";
-import { env, aiEnabled } from "./env.js";
+import { env } from "./env.js";
 import { healthRouter } from "./routes/health.js";
 import { configRouter } from "./routes/config.js";
 
@@ -32,5 +32,4 @@ app.use(
 
 app.listen(env.port, () => {
   console.log(`Patriq backend listening on :${env.port}`);
-  console.log(aiEnabled() ? "AI features: enabled" : "AI features: disabled (GEMINI_API_KEY not set)");
 });

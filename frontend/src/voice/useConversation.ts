@@ -1,5 +1,12 @@
 // Connects the pure flow engine to the speaker and microphone:
-//   new `say` → speak it → (if listen) start the mic → heard text → engine → new `say` …
+//   new `say` → speak it → short pause → (if listen) start the mic → heard text → engine → …
+//
+// Phone-specific care:
+//  - A failed *automatic* mic start is not treated as "blocked": we only switch to typing
+//    when the browser's permission really says "denied". Otherwise the user taps the mic.
+//  - A short pause after speaking, so the mic doesn't hear the speaker's echo or Android's beep.
+//  - Keep the screen awake while filling (people look away to write on paper).
+//  - Leaving the app (e.g. to check an SMS) stops speaking/listening cleanly.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { FormDef } from "../types";
@@ -14,9 +21,33 @@ import {
   type Ctx,
   type FlowState,
 } from "../engine/flow";
-import { listen, isSttSupported, type ListenHandle } from "./listen";
-import { speak, stopSpeaking } from "./speak";
+import { listen, isSttSupported, micPermission, type ListenHandle } from "./listen";
+import { hasHindiVoice, speak, stopSpeaking } from "./speak";
 import type { VoiceStatus } from "../components/MicButton";
+import { hi } from "../i18n/hi";
+
+const PAUSE_BEFORE_LISTEN_MS = 350;
+
+/** Keep the phone screen on while this hook is mounted (where supported). */
+function useWakeLock() {
+  useEffect(() => {
+    type Sentinel = { release: () => Promise<void> };
+    const nav = navigator as Navigator & { wakeLock?: { request: (t: "screen") => Promise<Sentinel> } };
+    if (!nav.wakeLock) return;
+    let sentinel: Sentinel | null = null;
+    const acquire = () => {
+      if (document.visibilityState === "visible") {
+        nav.wakeLock!.request("screen").then((s) => (sentinel = s), () => {});
+      }
+    };
+    acquire();
+    document.addEventListener("visibilitychange", acquire); // the lock is dropped when the tab is hidden
+    return () => {
+      document.removeEventListener("visibilitychange", acquire);
+      sentinel?.release().catch(() => {});
+    };
+  }, []);
+}
 
 export function useConversation(
   form: FormDef,
@@ -28,6 +59,7 @@ export function useConversation(
   const [interim, setInterim] = useState("");
   const [micBlocked, setMicBlocked] = useState(false);
   const [micError, setMicError] = useState<string | null>(null);
+  const [noHindiVoice, setNoHindiVoice] = useState(false);
   const sttSupported = useMemo(isSttSupported, []);
   const ctx: Ctx = useMemo(() => ({ today: new Date() }), []);
 
@@ -36,44 +68,73 @@ export function useConversation(
   const handleRef = useRef<ListenHandle | null>(null);
   const mutedRef = useRef(muted);
   mutedRef.current = muted;
+  const blockedRef = useRef(false);
+  blockedRef.current = micBlocked;
+
+  useWakeLock();
+
+  // One-time checks: is the mic already denied? Is there a Hindi voice?
+  useEffect(() => {
+    micPermission().then((p) => p === "denied" && setMicBlocked(true));
+    hasHindiVoice().then((ok) => setNoHindiVoice(!ok));
+  }, []);
 
   const stopListening = useCallback(() => {
     handleRef.current?.abort();
     handleRef.current = null;
   }, []);
 
-  const startListening = useCallback(() => {
-    if (!sttSupported || micBlocked) return;
-    const s = flowRef.current;
-    if (s.phase === "done") return;
-    stopSpeaking();
-    stopListening();
-    setMicError(null);
+  const startListening = useCallback(
+    (auto: boolean) => {
+      if (!sttSupported || blockedRef.current) return;
+      const s = flowRef.current;
+      if (s.phase === "done") return;
+      stopSpeaking();
+      stopListening();
+      setMicError(null);
 
-    const h = listen(listenLangFor(form, s), setInterim);
-    handleRef.current = h;
-    setStatus("listening");
+      const h = listen(listenLangFor(form, s), setInterim);
+      handleRef.current = h;
+      setStatus("listening");
 
-    h.result.then((r) => {
-      if (handleRef.current !== h) return; // replaced by a newer session
-      handleRef.current = null;
-      setStatus("idle");
-      setInterim("");
-      if (r.ok) {
-        setFlow(handleInput(form, flowRef.current, r.text, ctx));
-      } else if (r.error === "no-speech") {
-        setFlow(noSpeech(flowRef.current));
-      } else if (r.error === "not-allowed") {
-        setMicBlocked(true);
-      } else if (r.error === "network") {
-        setMicError("इंटरनेट की समस्या है। आवाज़ पहचानने के लिए इंटरनेट चाहिए। आप टाइप कर सकते हैं।");
-      } else if (r.error !== "aborted") {
-        setMicError("माइक में कोई समस्या आई। फिर से दबाएँ या टाइप करें।");
-      }
-    });
-  }, [form, ctx, setFlow, sttSupported, micBlocked, stopListening]);
+      h.result.then(async (r) => {
+        if (handleRef.current !== h) return; // replaced by a newer session
+        handleRef.current = null;
+        setStatus("idle");
+        setInterim("");
+        if (r.ok) {
+          setFlow(handleInput(form, flowRef.current, r.text, ctx));
+          return;
+        }
+        switch (r.error) {
+          case "no-speech":
+            setFlow(noSpeech(flowRef.current));
+            break;
+          case "not-allowed": {
+            // Only give up on the mic if the permission is really denied.
+            const p = await micPermission();
+            if (p === "denied") setMicBlocked(true);
+            else if (!auto) setMicError(hi.mic.couldNotStart);
+            // Automatic start refused (no recent tap): the mic button is shown; one tap fixes it.
+            break;
+          }
+          case "audio-capture":
+            setMicError(hi.mic.busy);
+            break;
+          case "network":
+            setMicError(hi.mic.network);
+            break;
+          case "aborted":
+            break;
+          default:
+            setMicError(hi.mic.couldNotStart);
+        }
+      });
+    },
+    [form, ctx, setFlow, sttSupported, stopListening],
+  );
 
-  // Whenever the engine has something new to say: say it, then listen.
+  // Whenever the engine has something new to say: say it, pause, then listen.
   useEffect(() => {
     let cancelled = false;
     stopListening();
@@ -84,7 +145,9 @@ export function useConversation(
       }
       if (cancelled) return;
       setStatus("idle");
-      if (flow.listen) startListening();
+      if (!flow.listen) return;
+      await new Promise((r) => setTimeout(r, PAUSE_BEFORE_LISTEN_MS));
+      if (!cancelled && document.visibilityState === "visible") startListening(true);
     })();
     return () => {
       cancelled = true;
@@ -94,6 +157,20 @@ export function useConversation(
     // Only re-run for a new utterance.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [flow.sayId]);
+
+  // Leaving the app/tab: stop talking and listening. Coming back: the mic button resumes.
+  useEffect(() => {
+    const onVisibility = () => {
+      if (document.visibilityState === "hidden") {
+        stopSpeaking();
+        stopListening();
+        setStatus("idle");
+        setInterim("");
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => document.removeEventListener("visibilitychange", onVisibility);
+  }, [stopListening]);
 
   /** Button presses: हाँ / नहीं / दोबारा / समझाओ / पीछे / छोड़ें */
   const act = useCallback(
@@ -127,7 +204,7 @@ export function useConversation(
   /** Mic button: start listening, or finish early if already listening. */
   const toggleMic = useCallback(() => {
     if (handleRef.current) handleRef.current.stop();
-    else startListening();
+    else startListening(false);
   }, [startListening]);
 
   /** Speak the current line again (e.g. after unmuting). */
@@ -142,6 +219,7 @@ export function useConversation(
     interim,
     micBlocked,
     micError,
+    noHindiVoice,
     sttSupported,
     act,
     submitText,

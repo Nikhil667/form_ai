@@ -1,10 +1,7 @@
 import { hi } from "../i18n/hi";
 import { CameraIcon, FormIcon, LockIcon } from "../components/icons";
 import { isSttSupported } from "../voice/listen";
-import type { AppConfig } from "../api/client";
-
 interface Props {
-  config: AppConfig | null;
   onStartSample: () => void;
 }
 
@@ -16,7 +13,7 @@ const LANGUAGES = [
   { code: "kn", label: "ಕನ್ನಡ", ready: false },
 ];
 
-export function Home({ config, onStartSample }: Props) {
+export function Home({ onStartSample }: Props) {
   const sttOk = isSttSupported();
 
   return (
@@ -76,9 +73,7 @@ export function Home({ config, onStartSample }: Props) {
           <CameraIcon className="h-10 w-10 shrink-0" />
           <span>
             <span className="block text-xl font-bold">{hi.ui.uploadForm}</span>
-            <span className="block text-sm">
-              {config && !config.aiEnabled ? hi.ui.aiKeyMissing : hi.ui.uploadSoon}
-            </span>
+            <span className="block text-sm">{hi.ui.uploadSoonDetail}</span>
           </span>
         </button>
       </section>
