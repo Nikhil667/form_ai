@@ -58,6 +58,8 @@ export interface FlowState {
   error: string | null;
   /** Notes heard but not accepted (don't add up) — pre-filled in the tap editor to fix */
   draftNotes: Denominations | null;
+  /** selfFill: the user said "done"; now asking them to check it against the passbook/card */
+  checking: boolean;
 }
 
 export interface Ctx {
@@ -118,6 +120,11 @@ export function valueFor(form: FormDef, field: FormField, answers: Record<string
   }
   void form;
   return answers[field.id] ?? null;
+}
+
+/** Does this look like someone reading out an ID (4+ digits, or a PAN pattern)? */
+export function looksSensitive(text: string): boolean {
+  return parseDigitSequence(text).digits.length >= 4 || /[a-z]{5}\s*\d{4}\s*[a-z]/i.test(text);
 }
 
 // ---------------------------------------------------------------- interpret answers
@@ -260,8 +267,13 @@ export function enterField(form: FormDef, s: FlowState, index: number, ctx: Ctx,
     suggestTyping: false,
     error: null,
     draftNotes: null,
+    checking: false,
   };
 
+  if (f.type === "selfFill") {
+    const prompt = `${f.questionHi} ${hi.sayDoneWhenWritten}`;
+    return speak(base, prefix + prompt, { phase: "info", prompt });
+  }
   if (f.type === "date") {
     const today = formatDate(ctx.today);
     const prompt = `${f.questionHi} ${hi.todayIs(spokenDateHi(today))}`;
@@ -304,6 +316,7 @@ export function initFlow(form: FormDef, ctx: Ctx): FlowState {
     singleEdit: false,
     error: null,
     draftNotes: null,
+    checking: false,
   };
   return enterField(form, empty, findVisible(form, 0, 1, {}), ctx, hi.welcome);
 }
@@ -341,7 +354,14 @@ export function handleCommand(form: FormDef, s: FlowState, cmd: Command, ctx: Ct
     case "repeat":
       return speak(s, s.prompt);
     case "explain": {
-      const tail = s.phase === "confirm" ? hi.isThisRight : s.phase === "info" ? hi.sayYesToContinue : hi.nowSpeak;
+      const tail =
+        s.phase === "confirm"
+          ? hi.isThisRight
+          : f.type === "selfFill"
+            ? s.checking ? (f.checkHi ?? hi.sayDoneWhenWritten) : hi.sayDoneWhenWritten
+            : s.phase === "info"
+              ? hi.sayYesToContinue
+              : hi.nowSpeak;
       return speak(s, [f.explainHi, f.exampleHi, tail].filter(Boolean).join(" "));
     }
     case "back": {
@@ -359,6 +379,14 @@ export function handleCommand(form: FormDef, s: FlowState, cmd: Command, ctx: Ct
 
 function handleYesNo(form: FormDef, s: FlowState, yn: "yes" | "no", ctx: Ctx): FlowState {
   const f = form.fields[s.index];
+  if (s.phase === "info" && f.type === "selfFill") {
+    if (yn === "yes") {
+      // "Done" → ask them to check it themselves (we never see the value).
+      if (f.checkHi && !s.checking) return speak(s, f.checkHi, { checking: true, prompt: f.checkHi });
+      return commit(form, { ...s, checking: false }, { value: "", display: "", selfFilled: true }, ctx, hi.selfFillDone);
+    }
+    return speak(s, s.checking ? hi.checkAgain : hi.takeYourTime);
+  }
   if (s.phase === "info") {
     return yn === "yes" ? commit(form, s, s.candidate, ctx) : speak(s, hi.whenReadySayYes);
   }
@@ -392,7 +420,11 @@ export function handleInput(form: FormDef, s: FlowState, text: string, ctx: Ctx)
   if (cmd && cmd !== "yes" && cmd !== "no") return handleCommand(form, s, cmd, ctx);
 
   if (s.phase === "info") {
-    return cmd ? handleYesNo(form, s, cmd, ctx) : speak(s, hi.sayYesToContinue);
+    // Privacy guard: if someone reads out their account number / mobile / PAN anyway,
+    // don't use it, don't repeat it — just ask them to write it on paper instead.
+    if (f.type === "selfFill" && looksSensitive(t)) return speak(s, hi.dontTellMe);
+    if (cmd) return handleYesNo(form, s, cmd, ctx);
+    return speak(s, f.type === "selfFill" ? hi.sayDoneWhenWritten : hi.sayYesToContinue);
   }
 
   if (s.phase === "confirm") {

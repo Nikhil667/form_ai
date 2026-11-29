@@ -12,7 +12,9 @@ export type FieldType =
   | "mobile"
   | "pan"
   | "text" // any other free text (AI-extracted forms)
-  | "info"; // nothing to write: signature, "for bank use only", tips
+  | "info" // nothing to write: signature, "for bank use only", tips
+  | "selfFill"; // sensitive (account no., mobile, PAN): we explain where to find it,
+  //               the user writes it on paper. The app never asks for, hears, shows or stores it.
 
 export type ListenLang = "hi-IN" | "en-IN";
 
@@ -55,6 +57,15 @@ export interface FormField {
   noteRows?: Array<{ value: number; count: Box; amount: Box }>;
   /** Don't draw the value on the image (the form has no real box for it, e.g. PAN here) */
   noOverlay?: boolean;
+  /**
+   * The box is split into one-character cells (e.g. date as DD MM YYYY, 8 cells, no slashes).
+   * Each group has a size and a Hindi label ("दिन", "महीना", "साल").
+   */
+  cellGroups?: Array<{ size: number; labelHi: string }>;
+  /** selfFill: where to find the information, short (for the review screen) */
+  findHi?: string;
+  /** selfFill: a check the user does on their own after writing (e.g. compare with passbook) */
+  checkHi?: string;
 }
 
 export interface FormDef {
@@ -73,4 +84,6 @@ export interface Answer {
   /** How to show it on screen (may be grouped / formatted) */
   display: string;
   notes?: Denominations;
+  /** selfFill: the user confirmed they wrote it themselves (no value is ever stored) */
+  selfFilled?: boolean;
 }

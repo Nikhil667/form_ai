@@ -47,7 +47,9 @@ export function Guide({ form, flow, setFlow, onHome, onReview }: Props) {
   const sayRest =
     showError && flow.say.startsWith(flow.error!) ? flow.say.slice(flow.error!.length).trim() : flow.say;
 
-  const showTyping = typing || flow.suggestTyping || convo.micBlocked || !convo.sttSupported;
+  // Private steps: nothing to type or say except "हो गया" — the value goes only on paper.
+  const isSelfFill = field?.type === "selfFill";
+  const showTyping = !isSelfFill && (typing || flow.suggestTyping || convo.micBlocked || !convo.sttSupported);
   const amount = flow.answers.amount ? Number(flow.answers.amount.value) : null;
 
   const sendTyped = () => {
@@ -119,6 +121,18 @@ export function Guide({ form, flow, setFlow, onHome, onReview }: Props) {
               </button>
             )}
 
+            {isSelfFill && (
+              <div className="rounded-xl border-2 border-brand-100 bg-brand-50 p-3 text-brand-900">
+                <div className="mb-1 font-bold">{hi.ui.selfFill}</div>
+                <p className="text-sm leading-relaxed">{hi.ui.privateField}</p>
+                {field.findHi && (
+                  <p className="mt-2 text-sm">
+                    <span className="font-semibold">📖 {hi.ui.findItIn}:</span> {field.findHi}
+                  </p>
+                )}
+              </div>
+            )}
+
             {flow.partial && (
               <CopyCard value={groupDigits(flow.partial) + " …"} caption={`अभी तक ${flow.partial.length} अंक`} />
             )}
@@ -126,6 +140,7 @@ export function Guide({ form, flow, setFlow, onHome, onReview }: Props) {
             {flow.candidate && (flow.phase === "confirm" || flow.phase === "info") && (
               <CopyCard
                 value={flow.candidate.display}
+                cellGroups={field.cellGroups}
                 caption={`${hi.ui.whatToWrite} · ${hi.ui.whereToWrite}${field.copyBoxes?.length ? ` · ${hi.ui.alsoWriteHere}` : ""}`}
               />
             )}
@@ -138,7 +153,8 @@ export function Guide({ form, flow, setFlow, onHome, onReview }: Props) {
               <NotesEditor notes={notes} amount={amount} onChange={setNotes} onCheck={() => convo.checkNotes(notes)} />
             )}
 
-            {convo.interim && <p className="italic text-slate-500">“{convo.interim}”</p>}
+            {/* Never show what was heard on a private step, in case someone reads out their number */}
+            {convo.interim && !isSelfFill && <p className="italic text-slate-500">“{convo.interim}”</p>}
             {convo.micError && <p className="text-sm text-red-700">{convo.micError}</p>}
             {convo.micBlocked && <p className="text-sm text-amber-800">{hi.mic.blocked}</p>}
             {convo.noHindiVoice && !muted && <p className="text-sm text-amber-800">{hi.mic.noHindiVoice}</p>}
@@ -160,7 +176,7 @@ export function Guide({ form, flow, setFlow, onHome, onReview }: Props) {
       {/* Controls */}
       {field && (
         <footer className="sticky bottom-0 z-20 flex flex-col gap-3 border-t border-slate-200 bg-white/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur">
-          {flow.phase === "confirm" ? (
+          {flow.phase === "confirm" || (isSelfFill && flow.checking) ? (
             <div className="flex items-center gap-3">
               <button
                 type="button"
@@ -175,7 +191,7 @@ export function Guide({ form, flow, setFlow, onHome, onReview }: Props) {
                 onClick={() => convo.act("yes")}
                 className="flex-1 rounded-2xl bg-emerald-600 py-4 text-lg font-bold text-white active:bg-emerald-700"
               >
-                ✓ {hi.ui.yes}
+                ✓ {isSelfFill ? hi.ui.checkedIt : hi.ui.yes}
               </button>
             </div>
           ) : flow.phase === "info" ? (
@@ -186,7 +202,7 @@ export function Guide({ form, flow, setFlow, onHome, onReview }: Props) {
                 onClick={() => convo.act("yes")}
                 className="flex-1 rounded-2xl bg-brand-900 py-4 text-lg font-bold text-white"
               >
-                {hi.ui.next} →
+                {isSelfFill ? `✓ ${hi.ui.writtenIt}` : `${hi.ui.next} →`}
               </button>
             </div>
           ) : (

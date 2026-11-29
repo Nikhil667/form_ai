@@ -11,19 +11,23 @@ const form = sampleSlip;
 function converse(lines: string[], start: FlowState = initFlow(form, ctx), f: FormDef = form): FlowState {
   return lines.reduce((s, line) => handleInput(f, s, line, ctx), start);
 }
-const fieldId = (s: FlowState) => currentField(form, s)?.id ?? "done";
+const fieldId = (s: FlowState, f: FormDef = form) => currentField(f, s)?.id ?? "done";
 
 // Step-by-step script for the real slip, in field order.
 const DATE = ["हाँ"];
 const ACCOUNT_TYPE = ["हाँ"];
-const ACCOUNT = ["1234 5678 9012", "हाँ", "1234 5678 9012"];
+const SELF_FILL = ["हो गया", "हाँ"]; // "written it" → "checked it against passbook/card"
 const NAME = ["my name is Rahul Kumar", "हाँ"];
 const BRANCH = ["Andheri East", "हाँ"];
 const AMOUNT_2500 = ["दो हज़ार पाँच सौ", "हाँ"];
 const NOTES_2500 = ["पाँच सौ के चार नोट और सौ के पाँच नोट", "हाँ"];
 const WORDS = ["हाँ"];
-const MOBILE = ["98765 43210", "हाँ"];
 const INFO_TAIL = ["हाँ", "हाँ", "हाँ", "हाँ"]; // cheques, signature, bank use, counterfoil
+
+const FULL_RUN = [
+  ...DATE, ...ACCOUNT_TYPE, ...SELF_FILL, ...NAME, ...BRANCH, ...AMOUNT_2500,
+  ...NOTES_2500, ...WORDS, ...SELF_FILL, ...INFO_TAIL,
+];
 
 describe("field order on the real slip", () => {
   it("matches the conversation order", () => {
@@ -44,69 +48,99 @@ describe("field order on the real slip", () => {
       }
     }
   });
+
+  it("sensitive fields are never asked by voice", () => {
+    for (const id of ["accountNumber", "mobile", "pan"]) {
+      expect(form.fields.find((f) => f.id === id)?.type).toBe("selfFill");
+    }
+  });
 });
 
 describe("full deposit slip by voice", () => {
-  it("happy path fills every field", () => {
-    const s = converse([
-      ...DATE, ...ACCOUNT_TYPE, ...ACCOUNT, ...NAME, ...BRANCH, ...AMOUNT_2500,
-      ...NOTES_2500, ...WORDS, ...MOBILE, ...INFO_TAIL,
-    ]);
+  it("happy path completes every step", () => {
+    const s = converse(FULL_RUN);
     expect(s.phase).toBe("done");
     expect(s.answers.date.value).toBe("29/11/2026");
-    expect(s.answers.accountNumber.value).toBe("123456789012");
     expect(s.answers.name.value).toBe("RAHUL KUMAR");
     expect(s.answers.branch.value).toBe("ANDHERI EAST");
     expect(s.answers.amount.value).toBe("2500");
     expect(s.answers.denominations.notes).toEqual({ 500: 4, 100: 5 });
     expect(s.answers.amountWords.value).toBe("Two Thousand Five Hundred Only");
-    expect(s.answers.mobile.value).toBe("9876543210");
-    expect(s.answers.pan).toBeUndefined();
-  });
-
-  it("the drawn placeholder slip still works too", () => {
-    const f = placeholderSlip;
-    const s = converse(
-      ["हाँ", "Andheri", "हाँ", "Rahul Kumar", "हाँ", "1234 5678 9012", "हाँ", "1234 5678 9012", "2500", "हाँ", "हाँ",
-        "500 के 5 नोट", "हाँ", "9876543210", "हाँ", "हाँ", "हाँ", "हाँ"],
-      initFlow(f, ctx),
-      f,
-    );
-    expect(s.phase).toBe("done");
+    // Sensitive fields: only "the user wrote it", never a value
+    expect(s.answers.accountNumber).toEqual({ value: "", display: "", selfFilled: true });
+    expect(s.answers.mobile).toEqual({ value: "", display: "", selfFilled: true });
+    expect(s.answers.pan).toBeUndefined(); // < ₹50,000
   });
 });
 
-describe("negative flows", () => {
+describe("privacy: account number, mobile, PAN", () => {
   const atAccount = () => converse([...DATE, ...ACCOUNT_TYPE]);
-  const atNotes = (amount = AMOUNT_2500) => converse([...ACCOUNT, ...NAME, ...BRANCH, ...amount], atAccount());
 
-  it("misheard account number: user says no and re-enters", () => {
-    let s = converse(["1234 5678 9999"], atAccount());
-    expect(s.phase).toBe("confirm");
-    s = converse(["नहीं"], s);
-    expect(s.phase).toBe("ask");
+  it("explains where to find the account number, without asking for it", () => {
+    const s = atAccount();
     expect(fieldId(s)).toBe("accountNumber");
-    s = converse(ACCOUNT, s);
-    expect(s.answers.accountNumber.value).toBe("123456789012");
-    expect(fieldId(s)).toBe("name");
+    expect(s.say).toContain("पासबुक");
+    expect(s.say).toContain("बताने की ज़रूरत नहीं");
+    expect(s.listen).toBe(true); // listens only for "हो गया"
   });
 
-  it("account number differs the second time → start over", () => {
-    const s = converse(["1234 5678 9012", "हाँ", "1234 5678 9013"], atAccount());
-    expect(s.phase).toBe("ask");
+  it("if the user reads out their number anyway: warns, doesn't keep or repeat it", () => {
+    const s = converse(["मेरा खाता नंबर 1234 5678 9012 है"], atAccount());
     expect(fieldId(s)).toBe("accountNumber");
+    expect(s.say).toContain("मत बताइए");
+    expect(s.say).not.toMatch(/\d{3}/);
+    expect(JSON.stringify(s)).not.toContain("1234");
     expect(s.answers.accountNumber).toBeUndefined();
-    expect(s.say).toContain("दोनों बार अलग नंबर मिले");
   });
 
-  it("account number spoken in pieces is joined", () => {
-    let s = converse(["1234 5678"], atAccount());
-    expect(s.partial).toBe("12345678");
-    expect(s.say).toContain("8 अंक");
-    s = converse(["9012"], s);
-    expect(s.phase).toBe("confirm");
-    expect(s.candidate?.value).toBe("123456789012");
+  it("a PAN read out loud is also refused", () => {
+    const s = converse(["ABCDE1234F"], atAccount());
+    expect(s.say).toContain("मत बताइए");
+    expect(JSON.stringify(s)).not.toContain("ABCDE");
   });
+
+  it("after writing, asks the user to check against the passbook; 'no' → check again", () => {
+    let s = converse(["हो गया"], atAccount());
+    expect(s.checking).toBe(true);
+    expect(s.say).toContain("मिलाकर");
+    s = converse(["नहीं"], s);
+    expect(s.checking).toBe(true);
+    expect(fieldId(s)).toBe("accountNumber");
+    s = converse(["हाँ"], s);
+    expect(fieldId(s)).toBe("name");
+    expect(s.answers.accountNumber.selfFilled).toBe(true);
+  });
+
+  it("'not yet' while writing → waits patiently", () => {
+    const s = converse(["अभी नहीं"], atAccount());
+    expect(fieldId(s)).toBe("accountNumber");
+    expect(s.checking).toBe(false);
+    expect(s.say).toContain("आराम से");
+  });
+
+  it("mobile can be skipped", () => {
+    const atMobile = converse([...SELF_FILL, ...NAME, ...BRANCH, ...AMOUNT_2500, ...NOTES_2500, ...WORDS], atAccount());
+    expect(fieldId(atMobile)).toBe("mobile");
+    const s = converse(["छोड़ो"], atMobile);
+    expect(fieldId(s)).toBe("cheques");
+    expect(s.answers.mobile).toBeUndefined();
+  });
+
+  it("PAN guidance appears only for ₹50,000 and above", () => {
+    const s = converse(
+      [...SELF_FILL, ...NAME, ...BRANCH, "साठ हज़ार", "हाँ", "500 के 120 नोट", "हाँ", ...WORDS, ...SELF_FILL],
+      atAccount(),
+    );
+    expect(fieldId(s)).toBe("pan");
+    expect(s.say).toContain("पैन कार्ड");
+    const s2 = converse(SELF_FILL, s);
+    expect(s2.answers.pan.selfFilled).toBe(true);
+    expect(fieldId(s2)).toBe("cheques");
+  });
+});
+
+describe("negative flows on the real slip", () => {
+  const atNotes = () => converse([...DATE, ...ACCOUNT_TYPE, ...SELF_FILL, ...NAME, ...BRANCH, ...AMOUNT_2500]);
 
   it("cash notes don't add up → exact difference, fix with tap editor", () => {
     const start = atNotes();
@@ -132,22 +166,16 @@ describe("negative flows", () => {
     expect(s.candidate?.notes).toEqual({ 500: 4, 100: 4, 20: 4, 5: 4 });
   });
 
-  it("mobile spoken in pieces", () => {
-    const s = converse([...NOTES_2500, ...WORDS, "98765 4321"], atNotes());
-    expect(fieldId(s)).toBe("mobile");
-    expect(s.partial).toBe("987654321");
-    expect(converse(["0"], s).phase).toBe("confirm");
-  });
-
   it("after two failures, suggests typing", () => {
-    let s = converse(["बिल्ली"], atAccount());
+    const atName = converse([...DATE, ...ACCOUNT_TYPE, ...SELF_FILL]);
+    let s = converse(["123"], atName);
     expect(s.suggestTyping).toBe(false);
-    s = converse(["कुत्ता"], s);
+    s = converse(["456"], s);
     expect(s.suggestTyping).toBe(true);
   });
 
   it("explain, repeat, back", () => {
-    let s = atAccount();
+    let s = converse([...DATE, ...ACCOUNT_TYPE]);
     const prompt = s.prompt;
     s = handleCommand(form, s, "explain", ctx);
     expect(s.say).toContain("पासबुक");
@@ -157,27 +185,42 @@ describe("negative flows", () => {
     expect(fieldId(s)).toBe("accountType");
   });
 
-  it("PAN is asked only for ₹50,000 and above", () => {
-    const s = converse(
-      ["साठ हज़ार", "हाँ", "500 के 120 नोट", "हाँ", ...WORDS, ...MOBILE],
-      converse([...ACCOUNT, ...NAME, ...BRANCH], atAccount()),
-    );
-    expect(fieldId(s)).toBe("pan");
-    const s2 = converse(["a b c d e 1 2 3 4 f", "हाँ"], s);
-    expect(s2.answers.pan.value).toBe("ABCDE1234F");
-    expect(fieldId(s2)).toBe("cheques");
-  });
-
   it("edit one field from review returns to done", () => {
-    const done = converse([
-      ...DATE, ...ACCOUNT_TYPE, ...ACCOUNT, ...NAME, ...BRANCH, ...AMOUNT_2500,
-      ...NOTES_2500, ...WORDS, ...MOBILE, ...INFO_TAIL,
-    ]);
+    const done = converse(FULL_RUN);
     expect(done.phase).toBe("done");
     let s = editField(form, done, "name", ctx);
     expect(fieldId(s)).toBe("name");
     s = converse(["Rahul Sharma", "हाँ"], s);
     expect(s.phase).toBe("done");
     expect(s.answers.name.value).toBe("RAHUL SHARMA");
+  });
+});
+
+// The engine still supports asking IDs by voice (used by the drawn placeholder slip),
+// so those code paths stay tested.
+describe("voice-entered IDs (placeholder slip)", () => {
+  const f = placeholderSlip;
+  const atAccount = () => converse(["हाँ", "Andheri", "हाँ", "Rahul Kumar", "हाँ"], initFlow(f, ctx), f);
+
+  it("full placeholder slip still works", () => {
+    const s = converse(
+      ["1234 5678 9012", "हाँ", "1234 5678 9012", "2500", "हाँ", "हाँ", "500 के 5 नोट", "हाँ", "9876543210", "हाँ", "हाँ", "हाँ", "हाँ"],
+      atAccount(),
+      f,
+    );
+    expect(s.phase).toBe("done");
+  });
+
+  it("account number differs the second time → start over", () => {
+    const s = converse(["1234 5678 9012", "हाँ", "1234 5678 9013"], atAccount(), f);
+    expect(fieldId(s, f)).toBe("accountNumber");
+    expect(s.say).toContain("दोनों बार अलग नंबर मिले");
+  });
+
+  it("account number spoken in pieces is joined", () => {
+    let s = converse(["1234 5678"], atAccount(), f);
+    expect(s.partial).toBe("12345678");
+    s = converse(["9012"], s, f);
+    expect(s.candidate?.value).toBe("123456789012");
   });
 });

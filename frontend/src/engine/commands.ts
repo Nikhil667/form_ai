@@ -10,7 +10,11 @@ const PHRASES: Array<[Command, string[]]> = [
   ["repeat", ["फिर से", "एक बार और", "फिर से बोलो", "फिर बोलो", "say again", "once more", "one more time"]],
   ["skip", ["छोड़ दो", "छोड़ दीजिए", "बाद में"]],
   ["back", ["पीछे जाओ", "वापस जाओ", "go back"]],
-  ["yes", ["जी हां", "जी हाँ", "हां जी", "हाँ जी", "सही है", "ठीक है", "बिल्कुल सही"]],
+  ["yes", [
+    "जी हां", "जी हाँ", "हां जी", "हाँ जी", "सही है", "ठीक है", "बिल्कुल सही",
+    // "done" — after writing something on paper
+    "हो गया", "हो गई", "हो गए", "लिख लिया", "लिख दिया", "कर दिया", "हो चुका", "ho gaya", "likh liya",
+  ]],
   ["no", ["सही नहीं", "ठीक नहीं", "गलत है", "ग़लत है", "नहीं है", "जी नहीं", "नहीं जी"]],
 ];
 
@@ -23,7 +27,7 @@ const WORDS: Array<[Command, string[]]> = [
   ["back", ["पीछे", "वापस", "पिछला", "back", "previous", "peeche", "piche", "wapas", "vapas"]],
   // "no" before "yes": if both appear ("जी नहीं"), re-asking is the safe choice.
   ["no", ["नहीं", "नही", "ना", "गलत", "ग़लत", "no", "nope", "wrong", "nahi", "nahin", "galat"]],
-  ["yes", ["हां", "हाँ", "हा", "हम्म", "सही", "ठीक", "बिल्कुल", "जी", "yes", "yeah", "yep", "ok", "okay", "correct", "right", "haan", "ha", "han", "theek", "sahi", "hanji", "haanji"]],
+  ["yes", ["हां", "हाँ", "हा", "हम्म", "सही", "ठीक", "बिल्कुल", "जी", "yes", "yeah", "yep", "ok", "okay", "correct", "right", "haan", "ha", "han", "theek", "sahi", "hanji", "haanji", "done"]],
 ];
 
 const PHRASE_LIST = PHRASES.flatMap(([cmd, ps]) => ps.map((p) => [cmd, tokenize(p).join(" ")] as const));

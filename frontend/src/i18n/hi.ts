@@ -33,6 +33,14 @@ export const hi = {
   heardNothing: "मुझे कुछ सुनाई नहीं दिया। माइक का बटन दबाकर बोलिए।",
   spelling: "स्पेलिंग",
 
+  // Sensitive fields the user writes themselves (account no., mobile, PAN)
+  sayDoneWhenWritten: "लिख लें तो 'हो गया' बोलिए।",
+  takeYourTime: "ठीक है, आराम से लिखिए। लिख लें तो 'हो गया' बोलिए।",
+  checkAgain: "ठीक है, एक बार फिर ध्यान से मिलाइए। गलती हो तो काटकर साफ़-साफ़ दोबारा लिखिए। सब सही हो तो 'हाँ' बोलिए।",
+  dontTellMe:
+    "रुकिए! यह आपकी निजी जानकारी है, इसे मुझे या किसी को भी बोलकर मत बताइए। मैंने इसे सेव नहीं किया है। सीधे फॉर्म पर लिखिए, और लिख लें तो 'हो गया' बोलिए।",
+  selfFillDone: "बढ़िया! ",
+
   // Account number safety check
   askAgainForSafety: (label: string) =>
     `सुरक्षा के लिए, ${label} एक बार और बोलिए। मैं दोनों को मिलाकर देखूँगी।`,
@@ -76,7 +84,7 @@ export const hi = {
     trySampleSub: "नमूना पर्ची: Cash Deposit Slip",
     uploadForm: "अपने फॉर्म की फोटो लें",
     uploadSoon: "जल्द आ रहा है",
-    uploadSoonDetail: "बैंक, स्कूल, अस्पताल के किसी भी फॉर्म के लिए। जल्द आ रहा है।",
+    uploadSoonDetail: "बैंक, स्कूल, अस्पताल के किसी भी फॉर्म के लिए",
     language: "आपकी भाषा",
     formLanguage: "फॉर्म की भाषा",
     privacy: "आपकी जानकारी कहीं सेव नहीं होती। पेज बंद करते ही सब मिट जाता है।",
@@ -102,6 +110,13 @@ export const hi = {
     reviewSub: "हर बॉक्स में नीचे लिखा हुआ, वैसा ही उतारिए।",
     edit: "बदलें",
     seeOnSlip: "पर्ची पर देखें",
+    selfFill: "🔒 आप खुद भरें",
+    selfFilledDone: "✓ आपने लिख दिया",
+    selfFillPending: "अभी बाकी है",
+    findItIn: "कहाँ मिलेगा",
+    writtenIt: "लिख लिया",
+    checkedIt: "हाँ, मिला लिया",
+    privateField: "यह आपकी निजी जानकारी है। इसे बोलकर न बताएँ, न मुझे, न किसी अजनबी को। देखकर सीधे फॉर्म पर लिखिए।",
     leaveBlank: "खाली छोड़ें",
     signHere: "यहाँ हस्ताक्षर करें",
     notFilled: "नहीं भरा",

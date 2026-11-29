@@ -6,6 +6,7 @@
 import type { Answer, Box, FormDef, FormField } from "../types";
 import { isVisible, valueFor, visibleFields } from "../engine/flow";
 import { formatINR } from "../parsing/amountToWords";
+import { cellChars } from "./CellBoxes";
 
 interface Props {
   form: FormDef;
@@ -52,6 +53,22 @@ function ValueText({ text, box, aspect, small }: { text: string; box: Box; aspec
   );
 }
 
+/** One character centred in each equal-width cell of the box (e.g. date: 8 cells). */
+function CellText({ chars, box, aspect }: { chars: string[]; box: Box; aspect: number }) {
+  const boxHeightCqw = box.h * aspect * 100;
+  const cellWidthCqw = (box.w * 100) / Math.max(chars.length, 1);
+  const size = Math.min(boxHeightCqw * 0.75, cellWidthCqw * 1.05);
+  return (
+    <span className="font-hand absolute inset-0 flex text-blue-800">
+      {chars.map((c, i) => (
+        <span key={i} className="flex flex-1 items-center justify-center leading-none" style={{ fontSize: `${size}cqw` }}>
+          {c}
+        </span>
+      ))}
+    </span>
+  );
+}
+
 export function SlipViewer({ form, answers, activeId, zoom = false, numbered = false, onOpen }: Props) {
   const active = form.fields.find((f) => f.id === activeId);
   const transform = zoom ? zoomTransform(active?.box) : "none";
@@ -61,7 +78,7 @@ export function SlipViewer({ form, answers, activeId, zoom = false, numbered = f
   const renderBox = (f: FormField, box: Box, key: string, isCopy: boolean, number?: number) => {
     const isActive = f.id === activeId;
     const v = valueFor(form, f, answers);
-    const showValue = v && f.type !== "info" && !f.noOverlay && !f.noteRows;
+    const showValue = v && v.display && f.type !== "info" && f.type !== "selfFill" && !f.noOverlay && !f.noteRows;
     return (
       <div
         key={key}
@@ -74,7 +91,13 @@ export function SlipViewer({ form, answers, activeId, zoom = false, numbered = f
         ].join(" ")}
         style={boxStyle(box)}
       >
-        {showValue && <ValueText text={v.display} box={box} aspect={form.aspect} small={isCopy} />}
+        {/* Private fields (selfFill) draw nothing: the user writes them on paper. */}
+        {showValue &&
+          (f.cellGroups ? (
+            <CellText chars={cellChars(v.value)} box={box} aspect={form.aspect} />
+          ) : (
+            <ValueText text={v.display} box={box} aspect={form.aspect} small={isCopy} />
+          ))}
         {numbered && number !== undefined && !isCopy && (
           // Badge sits just left of the box, so it never covers the value.
           <span className="absolute top-1/2 -left-[2.5cqw] flex h-[2.2cqw] w-[2.2cqw] -translate-y-1/2 items-center justify-center rounded-full bg-brand-900 text-[1.3cqw] font-bold text-white shadow">
@@ -102,7 +125,8 @@ export function SlipViewer({ form, answers, activeId, zoom = false, numbered = f
       aria-label={onOpen ? "पर्ची बड़ी करके देखें" : undefined}
     >
       {onOpen && (
-        <span className="pointer-events-none absolute right-2 bottom-2 z-20 rounded-full bg-slate-900/75 px-2.5 py-1 text-xs font-semibold text-white">
+        // Top-left: blank space on the slip, so it never hides a value (bottom-right covered the total).
+        <span className="pointer-events-none absolute top-1.5 left-1.5 z-20 rounded-full bg-slate-900/70 px-2 py-0.5 text-[11px] font-semibold text-white">
           🔍 बड़ा देखें
         </span>
       )}

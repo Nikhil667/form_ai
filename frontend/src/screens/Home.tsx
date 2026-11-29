@@ -63,13 +63,18 @@ export function Home({ onStartSample }: Props) {
           </span>
         </button>
 
+        {/* Not available yet: greyed out, with a clear "coming soon" badge */}
         <button
           type="button"
           disabled
-          className="flex items-center gap-4 rounded-2xl border-2 border-dashed border-slate-300 bg-white p-5 text-left text-slate-500"
+          aria-label={`${hi.ui.uploadForm} (${hi.ui.uploadSoon})`}
+          className="flex cursor-not-allowed items-center gap-4 rounded-2xl border border-slate-200 bg-slate-100 p-5 text-left text-slate-400"
         >
-          <CameraIcon className="h-10 w-10 shrink-0" />
+          <CameraIcon className="h-10 w-10 shrink-0 opacity-60" />
           <span>
+            <span className="mb-1.5 inline-block rounded-full bg-amber-400 px-3 py-1 text-xs font-bold text-amber-950 shadow-sm">
+              ⏳ {hi.ui.uploadSoon}
+            </span>
             <span className="block text-xl font-bold">{hi.ui.uploadForm}</span>
             <span className="block text-sm">{hi.ui.uploadSoonDetail}</span>
           </span>

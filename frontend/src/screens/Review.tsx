@@ -5,6 +5,7 @@ import type { FormDef } from "../types";
 import { isVisible, valueFor, type FlowState } from "../engine/flow";
 import { SlipViewer } from "../components/SlipViewer";
 import { SlipZoom } from "../components/SlipZoom";
+import { CellBoxes } from "../components/CellBoxes";
 import { BackIcon, LockIcon } from "../components/icons";
 import { denominationTotal } from "../parsing/denominations";
 import { formatINR } from "../parsing/amountToWords";
@@ -75,7 +76,7 @@ export function Review({ form, flow, onEdit, onHome, onNew }: Props) {
                       🔍 {hi.ui.seeOnSlip}
                     </button>
                   )}
-                  {!isInfo && f.type !== "amountWords" && (
+                  {!isInfo && f.type !== "amountWords" && f.type !== "selfFill" && (
                     <button
                       type="button"
                       onClick={() => onEdit(f.id)}
@@ -85,13 +86,38 @@ export function Review({ form, flow, onEdit, onHome, onNew }: Props) {
                     </button>
                   )}
                 </div>
-                {isInfo ? (
+                {f.type === "selfFill" ? (
+                  <div className="rounded-lg bg-brand-50 px-3 py-2 text-brand-900">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-bold">{hi.ui.selfFill}</span>
+                      <span
+                        className={
+                          v?.selfFilled
+                            ? "rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-800"
+                            : "rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800"
+                        }
+                      >
+                        {v?.selfFilled ? hi.ui.selfFilledDone : hi.ui.selfFillPending}
+                      </span>
+                    </div>
+                    {f.findHi && (
+                      <p className="mt-1 text-sm">
+                        📖 {hi.ui.findItIn}: {f.findHi}
+                      </p>
+                    )}
+                    {f.copyBoxes?.length ? <p className="mt-1 text-xs text-amber-700">↳ {hi.ui.alsoWriteHere}</p> : null}
+                  </div>
+                ) : isInfo ? (
                   <p className="text-slate-700">
                     {f.id === "signature" ? `✍ ${hi.ui.signHere}` : f.id === "bankUse" ? `⬜ ${hi.ui.leaveBlank}` : f.questionHi}
                   </p>
                 ) : v ? (
                   <>
-                    <div className="whitespace-pre-line break-words font-mono text-2xl font-bold tracking-wider">{v.display}</div>
+                    {f.cellGroups ? (
+                      <CellBoxes value={v.value} groups={f.cellGroups} />
+                    ) : (
+                      <div className="whitespace-pre-line break-words font-mono text-2xl font-bold tracking-wider">{v.display}</div>
+                    )}
                     {f.copyBoxes?.length ? <p className="mt-1 text-xs text-amber-700">↳ {hi.ui.alsoWriteHere}</p> : null}
                   </>
                 ) : (
