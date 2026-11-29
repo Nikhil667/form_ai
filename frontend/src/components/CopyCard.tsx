@@ -5,12 +5,14 @@ import { CellBoxes, type CellGroup } from "./CellBoxes";
 interface Props {
   value: string;
   caption?: string;
+  /** Extra line under the value, e.g. "write the same on the receipt part too" */
+  note?: string;
   tone?: "pending" | "done";
   /** Show as separate boxes, matching the form's cells (e.g. date DD MM YYYY) */
   cellGroups?: CellGroup[];
 }
 
-export function CopyCard({ value, caption, tone = "pending", cellGroups }: Props) {
+export function CopyCard({ value, caption, note, tone = "pending", cellGroups }: Props) {
   return (
     <div
       className={[
@@ -18,7 +20,7 @@ export function CopyCard({ value, caption, tone = "pending", cellGroups }: Props
         tone === "done" ? "border-emerald-500 bg-emerald-50" : "border-amber-400 bg-amber-50",
       ].join(" ")}
     >
-      {caption && <div className="mb-1 text-xs font-semibold text-slate-600">{caption}</div>}
+      {caption && <div className="mb-1 text-sm font-semibold text-slate-800">{caption}</div>}
       {cellGroups ? (
         <div className="pt-1">
           <CellBoxes value={value} groups={cellGroups} />
@@ -28,6 +30,7 @@ export function CopyCard({ value, caption, tone = "pending", cellGroups }: Props
           {value}
         </div>
       )}
+      {note && <div className="mt-2 text-sm font-semibold text-amber-900">{note}</div>}
     </div>
   );
 }

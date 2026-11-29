@@ -152,6 +152,10 @@ export const hi = {
     zoomIn: "बड़ा करें",
     zoomOut: "छोटा करें",
     wholeSlip: "पूरी पर्ची",
+    onSlip: "पर्ची पर लिखा है",
+    speakNow: "🎤 अब बोलिए…",
+    listenFirst: "🔊 पहले ध्यान से सुनिए…",
+    more: "और",
   },
 };
 

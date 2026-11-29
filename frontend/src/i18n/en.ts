@@ -150,5 +150,9 @@ export const en: Strings = {
     zoomIn: "Zoom in",
     zoomOut: "Zoom out",
     wholeSlip: "Whole slip",
+    onSlip: "On the slip",
+    speakNow: "🎤 Speak now…",
+    listenFirst: "🔊 Listen first…",
+    more: "More",
   },
 };

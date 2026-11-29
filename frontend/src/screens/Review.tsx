@@ -44,7 +44,7 @@ export function Review({ form, flow, onEdit, onHome, onNew }: Props) {
       </header>
 
       <div className="flex flex-col gap-4 p-4">
-        <p className="text-slate-600">{t.ui.reviewSub}</p>
+        <p className="text-lg text-slate-800">{t.ui.reviewSub}</p>
         <SlipViewer form={form} answers={flow.answers} numbered onOpen={(id) => setZoom({ focus: id })} />
 
         {notesMismatch ? (
@@ -66,14 +66,14 @@ export function Review({ form, flow, onEdit, onHome, onNew }: Props) {
                     {n}
                   </span>
                   <span className="font-mono text-sm font-semibold">{f.labelEn}</span>
-                  <span className="min-w-0 flex-1 truncate text-sm text-slate-500">· {ft.label}</span>
+                  <span className="min-w-0 flex-1 truncate text-base font-semibold text-slate-800">· {ft.label}</span>
                 </div>
                 <div className="mb-2 flex gap-2">
                   {f.box && (
                     <button
                       type="button"
                       onClick={() => setZoom({ focus: f.id })}
-                      className="rounded-full border border-slate-300 px-2.5 py-0.5 text-xs"
+                      className="rounded-full border-2 border-slate-300 px-3 py-1 text-sm font-semibold text-slate-800"
                     >
                       🔍 {t.ui.seeOnSlip}
                     </button>
@@ -82,7 +82,7 @@ export function Review({ form, flow, onEdit, onHome, onNew }: Props) {
                     <button
                       type="button"
                       onClick={() => onEdit(f.id)}
-                      className="rounded-full border border-slate-300 px-2.5 py-0.5 text-xs"
+                      className="rounded-full border-2 border-slate-300 px-3 py-1 text-sm font-semibold text-slate-800"
                     >
                       ✏ {t.ui.edit}
                     </button>
@@ -107,7 +107,7 @@ export function Review({ form, flow, onEdit, onHome, onNew }: Props) {
                         📖 {t.ui.findItIn}: {ft.find}
                       </p>
                     )}
-                    {f.copyBoxes?.length ? <p className="mt-1 text-xs text-amber-700">↳ {t.ui.alsoWriteHere}</p> : null}
+                    {f.copyBoxes?.length ? <p className="mt-1 text-sm font-semibold text-amber-900">↳ {t.ui.alsoWriteHere}</p> : null}
                   </div>
                 ) : isInfo ? (
                   <p className="text-slate-700">
@@ -120,17 +120,17 @@ export function Review({ form, flow, onEdit, onHome, onNew }: Props) {
                     ) : (
                       <div className="whitespace-pre-line break-words font-mono text-2xl font-bold tracking-wider">{v.display}</div>
                     )}
-                    {f.copyBoxes?.length ? <p className="mt-1 text-xs text-amber-700">↳ {t.ui.alsoWriteHere}</p> : null}
+                    {f.copyBoxes?.length ? <p className="mt-1 text-sm font-semibold text-amber-900">↳ {t.ui.alsoWriteHere}</p> : null}
                   </>
                 ) : (
-                  <p className="text-slate-400">— {t.ui.notFilled}</p>
+                  <p className="text-slate-600">— {t.ui.notFilled}</p>
                 )}
               </li>
             );
           })}
         </ol>
 
-        <p className="flex items-start gap-2 text-sm text-slate-500">
+        <p className="flex items-start gap-2 text-base text-slate-700">
           <LockIcon className="mt-0.5 h-4 w-4 shrink-0" />
           {t.ui.privacy}
         </p>

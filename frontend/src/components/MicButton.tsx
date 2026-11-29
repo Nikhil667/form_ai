@@ -43,7 +43,7 @@ export function MicButton({ status, disabled, size = "lg", onClick }: Props) {
           )}
         </span>
       </button>
-      {big && <span className="text-sm text-slate-600">{label}</span>}
+      {big && <span className="text-base font-medium text-slate-800">{label}</span>}
     </div>
   );
 }

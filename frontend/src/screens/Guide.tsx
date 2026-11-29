@@ -25,6 +25,7 @@ interface Props {
 export function Guide({ form, flow, setFlow, onHome, onReview }: Props) {
   const [muted, setMuted] = useState(false);
   const [typing, setTyping] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
   const [typed, setTyped] = useState("");
   const [notes, setNotes] = useState<Denominations>({});
   // Full-screen slip: undefined = closed, otherwise the field to zoom on
@@ -60,8 +61,8 @@ export function Guide({ form, flow, setFlow, onHome, onReview }: Props) {
     setTyped("");
   };
 
-  const smallBtn =
-    "rounded-full border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 active:bg-slate-100";
+  const helperBtn =
+    "flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-xl border-2 border-slate-300 bg-white px-1 text-sm font-semibold text-slate-800 active:bg-slate-100";
 
   return (
     <main className="mx-auto flex min-h-full max-w-md flex-col">
@@ -103,9 +104,12 @@ export function Guide({ form, flow, setFlow, onHome, onReview }: Props) {
 
         {field ? (
           <section className="flex flex-col gap-3">
-            <div className="flex items-baseline justify-between gap-2">
-              <span className="rounded bg-slate-800 px-2 py-0.5 font-mono text-sm text-white">{field.labelEn}</span>
-              <span className="text-sm font-semibold text-slate-600">{ft?.label}</span>
+            {/* Field name in the user's language first (big), then the label as printed on the slip */}
+            <div className="flex flex-col gap-1">
+              <span className="text-2xl font-bold text-slate-900">{ft?.label}</span>
+              <span className="w-fit rounded bg-slate-800 px-2 py-0.5 text-sm text-white">
+                {t.ui.onSlip}: <span className="font-mono">{field.labelEn}</span>
+              </span>
             </div>
 
             {showError && (
@@ -125,10 +129,10 @@ export function Guide({ form, flow, setFlow, onHome, onReview }: Props) {
 
             {isSelfFill && (
               <div className="rounded-xl border-2 border-brand-100 bg-brand-50 p-3 text-brand-900">
-                <div className="mb-1 font-bold">{t.ui.selfFill}</div>
-                <p className="text-sm leading-relaxed">{t.ui.privateField}</p>
+                <div className="mb-1 text-lg font-bold">{t.ui.selfFill}</div>
+                <p className="text-base leading-relaxed">{t.ui.privateField}</p>
                 {ft?.find && (
-                  <p className="mt-2 text-sm">
+                  <p className="mt-2 text-base">
                     <span className="font-semibold">📖 {t.ui.findItIn}:</span> {ft.find}
                   </p>
                 )}
@@ -143,7 +147,8 @@ export function Guide({ form, flow, setFlow, onHome, onReview }: Props) {
               <CopyCard
                 value={flow.candidate.display}
                 cellGroups={field.cellGroups}
-                caption={`${t.ui.whatToWrite} · ${t.ui.whereToWrite}${field.copyBoxes?.length ? ` · ${t.ui.alsoWriteHere}` : ""}`}
+                caption={`${t.ui.whatToWrite} · ${t.ui.whereToWrite}`}
+                note={field.copyBoxes?.length ? `↳ ${t.ui.alsoWriteHere}` : undefined}
               />
             )}
 
@@ -156,10 +161,10 @@ export function Guide({ form, flow, setFlow, onHome, onReview }: Props) {
             )}
 
             {/* Never show what was heard on a private step, in case someone reads out their number */}
-            {convo.interim && !isSelfFill && <p className="italic text-slate-500">“{convo.interim}”</p>}
-            {convo.micError && <p className="text-sm text-red-700">{convo.micError}</p>}
-            {convo.micBlocked && <p className="text-sm text-amber-800">{t.mic.blocked}</p>}
-            {convo.noVoice && !muted && <p className="text-sm text-amber-800">{t.mic.noVoice}</p>}
+            {convo.interim && !isSelfFill && <p className="text-lg italic text-slate-700">“{convo.interim}”</p>}
+            {convo.micError && <p className="text-base text-red-800">{convo.micError}</p>}
+            {convo.micBlocked && <p className="text-base text-amber-900">{t.mic.blocked}</p>}
+            {convo.noVoice && !muted && <p className="text-base text-amber-900">{t.mic.noVoice}</p>}
           </section>
         ) : (
           <section className="flex flex-col items-center gap-4 py-4 text-center">
@@ -178,6 +183,25 @@ export function Guide({ form, flow, setFlow, onHome, onReview }: Props) {
       {/* Controls */}
       {field && (
         <footer className="sticky bottom-0 z-20 flex flex-col gap-3 border-t border-slate-200 bg-white/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur">
+          {/* Fix: make it obvious WHEN to talk — "speak now" vs "listen" */}
+          {convo.status === "listening" && (
+            <div
+              role="status"
+              className="flex items-center justify-center gap-3 rounded-xl bg-red-600 px-4 py-2.5 text-lg font-bold text-white"
+            >
+              <span className="relative flex h-3 w-3">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-white opacity-75" />
+                <span className="relative inline-flex h-3 w-3 rounded-full bg-white" />
+              </span>
+              {t.ui.speakNow}
+            </div>
+          )}
+          {convo.status === "speaking" && (
+            <div role="status" className="rounded-xl bg-brand-50 px-4 py-2.5 text-center text-lg font-semibold text-brand-900">
+              {t.ui.listenFirst}
+            </div>
+          )}
+
           {flow.phase === "confirm" || (isSelfFill && flow.checking) ? (
             <div className="flex items-center gap-3">
               <button
@@ -213,24 +237,43 @@ export function Guide({ form, flow, setFlow, onHome, onReview }: Props) {
             </div>
           )}
 
-          <div className="flex flex-wrap justify-center gap-2">
-            <button type="button" className={smallBtn} onClick={() => convo.act("repeat")}>
-              🔁 {t.ui.repeat}
+          {/* Fewer, bigger helper buttons (56px tall); rarely-needed ones behind "More" */}
+          <div className="grid grid-cols-4 gap-2">
+            <button type="button" className={helperBtn} onClick={() => convo.act("repeat")}>
+              <span className="text-xl leading-none" aria-hidden>🔁</span>
+              {t.ui.repeat}
             </button>
-            <button type="button" className={smallBtn} onClick={() => convo.act("explain")}>
-              ❓ {t.ui.explain}
+            <button type="button" className={helperBtn} onClick={() => convo.act("explain")}>
+              <span className="text-xl leading-none" aria-hidden>❓</span>
+              {t.ui.explain}
             </button>
-            <button type="button" className={smallBtn} onClick={() => convo.act("back")}>
-              ← {t.ui.back}
+            <button type="button" className={helperBtn} onClick={() => convo.act("back")}>
+              <span className="text-xl leading-none" aria-hidden>←</span>
+              {t.ui.back}
             </button>
-            <button type="button" className={smallBtn} onClick={() => convo.act("skip")}>
-              {t.ui.skip} →
-            </button>
-            <button type="button" className={smallBtn} onClick={() => setTyping((t) => !t)}>
-              <KeyboardIcon className="mr-1 inline h-4 w-4" />
-              {t.ui.type}
+            <button
+              type="button"
+              className={`${helperBtn} ${moreOpen ? "bg-slate-100" : ""}`}
+              aria-expanded={moreOpen}
+              onClick={() => setMoreOpen((m) => !m)}
+            >
+              <span className="text-xl leading-none" aria-hidden>⋯</span>
+              {t.ui.more}
             </button>
           </div>
+          {moreOpen && (
+            <div className="grid grid-cols-2 gap-2">
+              <button type="button" className={helperBtn} onClick={() => convo.act("skip")}>
+                {t.ui.skip} →
+              </button>
+              {!isSelfFill && (
+                <button type="button" className={helperBtn} onClick={() => setTyping((v) => !v)}>
+                  <KeyboardIcon className="h-5 w-5" />
+                  {t.ui.type}
+                </button>
+              )}
+            </div>
+          )}
 
           {showTyping && (
             <form

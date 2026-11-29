@@ -36,7 +36,7 @@ export function CellBoxes({ value, groups }: Props) {
                 </span>
               ))}
             </div>
-            <span className="text-xs font-semibold text-slate-600">
+            <span className="text-sm font-semibold text-slate-800">
               {lang === "en" && g.labelEn ? g.labelEn : g.labelHi}
             </span>
           </div>

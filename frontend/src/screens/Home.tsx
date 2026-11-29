@@ -27,13 +27,13 @@ export function Home({ onLangChange, onStartSample }: Props) {
         <img src="/icon.svg" alt="" className="h-16 w-16" />
         <div>
           <h1 className="text-3xl font-bold text-brand-900">{t.ui.appName}</h1>
-          <p className="text-sm font-semibold text-slate-500">{t.ui.appSubtitle}</p>
+          <p className="text-base font-semibold text-slate-700">{t.ui.appSubtitle}</p>
         </div>
         <p className="text-lg text-slate-700">{t.ui.tagline}</p>
       </header>
 
       <section className="rounded-2xl bg-white p-4 shadow-sm">
-        <div className="mb-2 text-sm font-semibold text-slate-600">{t.ui.language}</div>
+        <div className="mb-2 text-base font-semibold text-slate-800">{t.ui.language}</div>
         <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={t.ui.language}>
           {LANGUAGES.map((l) => {
             if (!l.ready) {
@@ -68,7 +68,7 @@ export function Home({ onLangChange, onStartSample }: Props) {
             );
           })}
         </div>
-        <div className="mt-3 text-sm text-slate-500">
+        <div className="mt-3 text-base text-slate-700">
           {t.ui.formLanguage}: <span className="font-semibold text-slate-700">English</span>
         </div>
       </section>
@@ -108,7 +108,7 @@ export function Home({ onLangChange, onStartSample }: Props) {
         <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">{t.ui.browserWarning}</p>
       )}
 
-      <p className="mt-auto flex items-start gap-2 text-sm text-slate-500">
+      <p className="mt-auto flex items-start gap-2 text-base text-slate-700">
         <LockIcon className="mt-0.5 h-4 w-4 shrink-0" />
         {t.ui.privacy}
       </p>
