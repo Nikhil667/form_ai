@@ -1,0 +1,113 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 600" width="1200" height="600" font-family="Arial, Helvetica, sans-serif">
+  <defs>
+    <filter id="blur" x="-10%" y="-30%" width="120%" height="160%">
+      <feGaussianBlur stdDeviation="6"/>
+    </filter>
+    <pattern id="paper" width="6" height="6" patternUnits="userSpaceOnUse">
+      <rect width="6" height="6" fill="#fdfaf1"/>
+      <circle cx="1" cy="1" r="0.5" fill="#efe8d4"/>
+    </pattern>
+  </defs>
+
+  <rect x="0" y="0" width="1200" height="600" fill="url(#paper)"/>
+  <rect x="10" y="10" width="1180" height="580" fill="none" stroke="#1f3a68" stroke-width="2"/>
+
+  <!-- ================= COUNTERFOIL (left, depositor's receipt) ================= -->
+  <text x="150" y="40" font-size="17" font-weight="bold" fill="#1f3a68" text-anchor="middle">COUNTERFOIL</text>
+  <text x="150" y="58" font-size="11" fill="#475569" text-anchor="middle">(Depositor's copy)</text>
+
+  <text x="30" y="86" font-size="13" fill="#1f3a68">Date</text>
+  <rect x="30" y="92" width="240" height="34" fill="#fff" stroke="#1f3a68"/>
+  <text x="30" y="151" font-size="13" fill="#1f3a68">Name</text>
+  <rect x="30" y="157" width="240" height="34" fill="#fff" stroke="#1f3a68"/>
+  <text x="30" y="216" font-size="13" fill="#1f3a68">A/c No.</text>
+  <rect x="30" y="222" width="240" height="34" fill="#fff" stroke="#1f3a68"/>
+  <text x="30" y="281" font-size="13" fill="#1f3a68">Amount ₹</text>
+  <rect x="30" y="287" width="240" height="34" fill="#fff" stroke="#1f3a68"/>
+
+  <rect x="30" y="350" width="240" height="220" fill="#eef2f7" stroke="#1f3a68" stroke-dasharray="4 3"/>
+  <text x="150" y="380" font-size="12" fill="#475569" text-anchor="middle">FOR BANK USE</text>
+  <text x="150" y="398" font-size="12" fill="#475569" text-anchor="middle">Cashier / Bank Stamp</text>
+
+  <!-- perforation -->
+  <line x1="290" y1="14" x2="290" y2="586" stroke="#64748b" stroke-width="2" stroke-dasharray="6 6"/>
+
+  <!-- ================= MAIN SLIP ================= -->
+  <!-- blurred bank name / logo -->
+  <g filter="url(#blur)">
+    <circle cx="335" cy="46" r="18" fill="#1f3a68"/>
+    <text x="362" y="56" font-size="28" font-weight="bold" fill="#1f3a68">XXXXX BANK</text>
+  </g>
+  <text x="745" y="44" font-size="22" font-weight="bold" fill="#1f3a68" text-anchor="middle">PAY-IN-SLIP</text>
+  <text x="745" y="64" font-size="13" fill="#1f3a68" text-anchor="middle">CASH DEPOSIT · SAVINGS / CURRENT</text>
+
+  <text x="935" y="52" font-size="14" fill="#1f3a68">Date</text>
+  <rect x="980" y="28" width="190" height="36" fill="#fff" stroke="#1f3a68"/>
+
+  <text x="310" y="101" font-size="14" fill="#1f3a68">Branch</text>
+  <rect x="390" y="78" width="380" height="34" fill="#fff" stroke="#1f3a68"/>
+
+  <text x="310" y="151" font-size="14" fill="#1f3a68">Account Holder's Name</text>
+  <rect x="500" y="128" width="670" height="34" fill="#fff" stroke="#1f3a68"/>
+  <text x="1170" y="176" font-size="10" fill="#64748b" text-anchor="end">(IN BLOCK LETTERS)</text>
+
+  <text x="310" y="201" font-size="14" fill="#1f3a68">Account No.</text>
+  <rect x="420" y="178" width="480" height="34" fill="#fff" stroke="#1f3a68"/>
+  <g stroke="#94a3b8">
+    <line x1="450" y1="178" x2="450" y2="212"/><line x1="480" y1="178" x2="480" y2="212"/>
+    <line x1="510" y1="178" x2="510" y2="212"/><line x1="540" y1="178" x2="540" y2="212"/>
+    <line x1="570" y1="178" x2="570" y2="212"/><line x1="600" y1="178" x2="600" y2="212"/>
+    <line x1="630" y1="178" x2="630" y2="212"/><line x1="660" y1="178" x2="660" y2="212"/>
+    <line x1="690" y1="178" x2="690" y2="212"/><line x1="720" y1="178" x2="720" y2="212"/>
+    <line x1="750" y1="178" x2="750" y2="212"/><line x1="780" y1="178" x2="780" y2="212"/>
+    <line x1="810" y1="178" x2="810" y2="212"/><line x1="840" y1="178" x2="840" y2="212"/>
+    <line x1="870" y1="178" x2="870" y2="212"/>
+  </g>
+
+  <!-- Denomination table -->
+  <rect x="310" y="230" width="310" height="298" fill="#fff" stroke="#1f3a68"/>
+  <rect x="310" y="230" width="310" height="32" fill="#dbe4f0" stroke="#1f3a68"/>
+  <text x="355" y="251" font-size="13" font-weight="bold" fill="#1f3a68" text-anchor="middle">Notes</text>
+  <text x="450" y="251" font-size="13" font-weight="bold" fill="#1f3a68" text-anchor="middle">No. of Notes</text>
+  <text x="560" y="251" font-size="13" font-weight="bold" fill="#1f3a68" text-anchor="middle">Amount ₹</text>
+  <g stroke="#1f3a68">
+    <line x1="400" y1="230" x2="400" y2="528"/>
+    <line x1="500" y1="230" x2="500" y2="528"/>
+    <line x1="310" y1="300" x2="620" y2="300"/>
+    <line x1="310" y1="338" x2="620" y2="338"/>
+    <line x1="310" y1="376" x2="620" y2="376"/>
+    <line x1="310" y1="414" x2="620" y2="414"/>
+    <line x1="310" y1="452" x2="620" y2="452"/>
+    <line x1="310" y1="490" x2="620" y2="490"/>
+  </g>
+  <g font-size="14" fill="#1f3a68" text-anchor="middle">
+    <text x="355" y="286">500 ×</text>
+    <text x="355" y="324">200 ×</text>
+    <text x="355" y="362">100 ×</text>
+    <text x="355" y="400">50 ×</text>
+    <text x="355" y="438">20 ×</text>
+    <text x="355" y="476">10 ×</text>
+    <text x="355" y="514" font-weight="bold">TOTAL</text>
+  </g>
+
+  <!-- Right column -->
+  <text x="640" y="254" font-size="14" fill="#1f3a68">Amount ₹</text>
+  <rect x="740" y="230" width="220" height="36" fill="#fff" stroke="#1f3a68"/>
+
+  <text x="640" y="300" font-size="14" fill="#1f3a68">Rupees (in words)</text>
+  <rect x="640" y="308" width="540" height="66" fill="#fff" stroke="#1f3a68"/>
+  <line x1="650" y1="341" x2="1170" y2="341" stroke="#cbd5e1"/>
+
+  <text x="640" y="411" font-size="14" fill="#1f3a68">Mobile No.</text>
+  <rect x="740" y="388" width="240" height="34" fill="#fff" stroke="#1f3a68"/>
+
+  <text x="640" y="459" font-size="13" fill="#1f3a68">PAN (₹50,000 &amp; above)</text>
+  <rect x="870" y="436" width="220" height="34" fill="#fff" stroke="#1f3a68"/>
+
+  <rect x="640" y="490" width="240" height="80" fill="#eef2f7" stroke="#1f3a68" stroke-dasharray="4 3"/>
+  <text x="760" y="520" font-size="12" fill="#475569" text-anchor="middle">FOR BANK USE ONLY</text>
+  <text x="760" y="538" font-size="11" fill="#475569" text-anchor="middle">Scroll No. ______  Cashier ______</text>
+
+  <rect x="900" y="490" width="280" height="80" fill="#fff" stroke="#1f3a68"/>
+  <text x="1040" y="562" font-size="12" fill="#475569" text-anchor="middle">Signature of Depositor</text>
+</svg>

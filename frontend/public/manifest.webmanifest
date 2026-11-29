@@ -1,0 +1,16 @@
+{
+  "name": "Patriq · पत्रिक — फॉर्म भरने का साथी",
+  "short_name": "Patriq",
+  "description": "Voice help for filling forms in your language",
+  "lang": "hi",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f8fafc",
+  "theme_color": "#1e3a8a",
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+  ]
+}

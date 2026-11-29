@@ -1,0 +1,91 @@
+// Checks for critical fields. Every failure carries a reason in simple Hindi,
+// so the app can say exactly what went wrong instead of a generic "try again".
+
+import { tokenize } from "./normalize";
+import { numberValue } from "./hindiNumbers";
+import { formatINR } from "./amountToWords";
+
+export type Check<T = string> = { ok: true; value: T } | { ok: false; reasonHi: string };
+
+/** Indian mobile: 10 digits starting 6–9. Accepts +91 / 0 prefixes. */
+export function validateMobile(digits: string): Check {
+  let d = digits;
+  if (d.length === 12 && d.startsWith("91")) d = d.slice(2);
+  if (d.length === 11 && d.startsWith("0")) d = d.slice(1);
+  if (d.length === 0) return { ok: false, reasonHi: "मुझे कोई नंबर सुनाई नहीं दिया।" };
+  if (d.length !== 10) {
+    return {
+      ok: false,
+      reasonHi: `मुझे ${d.length} अंक मिले। मोबाइल नंबर में 10 अंक होते हैं।`,
+    };
+  }
+  if (!/^[6-9]/.test(d)) {
+    return { ok: false, reasonHi: "मोबाइल नंबर 6, 7, 8 या 9 से शुरू होता है।" };
+  }
+  return { ok: true, value: d };
+}
+
+/** Indian bank account numbers are 9 to 18 digits long. */
+export function validateAccountNumber(digits: string): Check {
+  if (digits.length === 0) return { ok: false, reasonHi: "मुझे कोई नंबर सुनाई नहीं दिया।" };
+  if (digits.length < 9 || digits.length > 18) {
+    return {
+      ok: false,
+      reasonHi: `मुझे ${digits.length} अंक मिले। खाता नंबर में आमतौर पर 9 से 18 अंक होते हैं। पासबुक देखकर फिर से बोलिए।`,
+    };
+  }
+  return { ok: true, value: digits };
+}
+
+/** Deposit amount: whole rupees, more than zero. */
+export function validateAmount(amount: number | null): Check<number> {
+  if (amount === null) return { ok: false, reasonHi: "मुझे रक़म समझ नहीं आई।" };
+  if (amount <= 0) return { ok: false, reasonHi: "रक़म शून्य से ज़्यादा होनी चाहिए।" };
+  if (!Number.isInteger(amount)) {
+    return { ok: false, reasonHi: "कृपया पूरे रुपये बताइए, पैसे नहीं।" };
+  }
+  if (amount > 10_00_00_000) {
+    return { ok: false, reasonHi: `₹${formatINR(amount)} बहुत बड़ी रक़म है। कृपया फिर से बोलिए।` };
+  }
+  return { ok: true, value: amount };
+}
+
+/** PAN is needed for cash deposits of ₹50,000 or more. */
+export const PAN_REQUIRED_FROM = 50_000;
+
+const PAN_RE = /^[A-Z]{5}[0-9]{4}[A-Z]$/;
+
+/**
+ * Build a PAN from speech: "a b c d e 1 2 3 4 f", "ABCDE 1234 F", "abcde one two three four f".
+ */
+export function parsePan(text: string): string {
+  let out = "";
+  for (const tok of tokenize(text)) {
+    const spokenDigit = /^[a-z]{3,}$/.test(tok) ? numberValue(tok) : undefined;
+    if (spokenDigit !== undefined && spokenDigit <= 9) {
+      out += String(spokenDigit); // "one" → 1
+    } else if (/^[a-z0-9]+$/.test(tok)) {
+      out += tok.toUpperCase(); // "abcde" → ABCDE, "1234" → 1234
+    }
+  }
+  return out;
+}
+
+export function validatePan(pan: string): Check {
+  const p = pan.toUpperCase().replace(/\s+/g, "");
+  if (PAN_RE.test(p)) return { ok: true, value: p };
+  return {
+    ok: false,
+    reasonHi: `मुझे "${p || "कुछ नहीं"}" मिला। PAN में 10 अक्षर होते हैं: पहले 5 अंग्रेज़ी अक्षर, फिर 4 अंक, फिर 1 अक्षर। जैसे ABCDE1234F।`,
+  };
+}
+
+/** Name in English letters, at least 2 letters. */
+export function validateName(name: string): Check {
+  const n = name.trim().replace(/\s+/g, " ");
+  if (!/[A-Za-z]{2,}/.test(n)) return { ok: false, reasonHi: "मुझे नाम समझ नहीं आया।" };
+  if (/[^A-Za-z .']/.test(n)) {
+    return { ok: false, reasonHi: "नाम में सिर्फ़ अंग्रेज़ी अक्षर होने चाहिए।" };
+  }
+  return { ok: true, value: n };
+}
