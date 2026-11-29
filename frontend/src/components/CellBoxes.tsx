@@ -1,9 +1,13 @@
 // A value shown as one character per box, grouped like the form's cells.
-//   29/11/2026 with groups [2 दिन][2 महीना][4 साल]  →  [2][9]  [1][1]  [2][0][2][6]
+//   29/11/2026 with groups [2 Day][2 Month][4 Year]  →  [2][9]  [1][1]  [2][0][2][6]
+
+import { useT } from "../i18n";
+
+export type CellGroup = { size: number; labelHi: string; labelEn?: string };
 
 interface Props {
   value: string;
-  groups: Array<{ size: number; labelHi: string }>;
+  groups: CellGroup[];
 }
 
 /** Characters that go into cells: drop separators like "/" and spaces. */
@@ -12,6 +16,7 @@ export function cellChars(value: string): string[] {
 }
 
 export function CellBoxes({ value, groups }: Props) {
+  const { lang } = useT();
   const chars = cellChars(value);
   let i = 0;
   return (
@@ -31,7 +36,9 @@ export function CellBoxes({ value, groups }: Props) {
                 </span>
               ))}
             </div>
-            <span className="text-xs font-semibold text-slate-600">{g.labelHi}</span>
+            <span className="text-xs font-semibold text-slate-600">
+              {lang === "en" && g.labelEn ? g.labelEn : g.labelHi}
+            </span>
           </div>
         );
       })}

@@ -61,11 +61,23 @@ export interface FormField {
    * The box is split into one-character cells (e.g. date as DD MM YYYY, 8 cells, no slashes).
    * Each group has a size and a Hindi label ("दिन", "महीना", "साल").
    */
-  cellGroups?: Array<{ size: number; labelHi: string }>;
+  cellGroups?: Array<{ size: number; labelHi: string; labelEn?: string }>;
+  /** English version of the texts above, for the English conversation */
+  en?: FieldText;
   /** selfFill: where to find the information, short (for the review screen) */
   findHi?: string;
   /** selfFill: a check the user does on their own after writing (e.g. compare with passbook) */
   checkHi?: string;
+}
+
+/** The texts of a field in one conversation language. */
+export interface FieldText {
+  label: string;
+  question: string;
+  explain: string;
+  example?: string;
+  find?: string;
+  check?: string;
 }
 
 export interface FormDef {

@@ -37,18 +37,18 @@ function pickVoice(lang: string): SpeechSynthesisVoice | undefined {
 }
 
 /**
- * Does this device have a Hindi voice? Voices load asynchronously on phones,
- * so wait briefly for them before answering.
+ * Does this device have a voice for this language ("hi-IN", "en-IN")?
+ * Voices load asynchronously on phones, so wait briefly for them before answering.
  */
-export async function hasHindiVoice(): Promise<boolean> {
+export async function hasVoice(lang: string): Promise<boolean> {
   if (!isTtsSupported()) return false;
   for (let i = 0; i < 10 && cachedVoices.length === 0; i++) {
     await new Promise((r) => setTimeout(r, 200));
     loadVoices();
   }
-  // Some phones report no voice list at all but still speak Hindi via the system engine.
+  // Some phones report no voice list at all but still speak via the system engine.
   if (cachedVoices.length === 0) return true;
-  return !!pickVoice("hi-IN");
+  return !!pickVoice(lang);
 }
 
 /**

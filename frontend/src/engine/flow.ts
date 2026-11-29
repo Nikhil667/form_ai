@@ -3,8 +3,11 @@
 // Pure functions only (state in → state out). No browser APIs here, so the whole
 // conversation can be unit-tested without a microphone. The UI speaks `say` whenever
 // `sayId` changes, and starts listening if `listen` is true.
+//
+// The conversation language (Hindi / English) lives in the state; the answers written
+// on the form are the same either way (this slip is filled in English).
 
-import type { Answer, FormDef, FormField } from "../types";
+import type { Answer, FieldText, FormDef, FormField } from "../types";
 import { detectCommand, detectYesNo, type Command } from "./commands";
 import { parseAmount, parseDigitSequence } from "../parsing/hindiNumbers";
 import { amountToWords, formatINR } from "../parsing/amountToWords";
@@ -27,11 +30,13 @@ import {
 import { toEnglishName, spellOut } from "../parsing/cleanup";
 import { hasDevanagari } from "../parsing/normalize";
 import { transliterate } from "../parsing/transliterate";
-import { hi, spokenDateHi } from "../i18n/hi";
+import { STRINGS, SPEECH_LANG, spokenDate, type Lang, type Strings } from "../i18n";
 
 export type Phase = "ask" | "confirm" | "repeatEntry" | "info" | "done";
 
 export interface FlowState {
+  /** Conversation language */
+  lang: Lang;
   /** Index into form.fields */
   index: number;
   phase: Phase;
@@ -46,7 +51,7 @@ export interface FlowState {
   say: string;
   /** Increments every time there is something new to say */
   sayId: number;
-  /** What "दोबारा" repeats */
+  /** What "repeat" repeats */
   prompt: string;
   /** Start listening after speaking */
   listen: boolean;
@@ -73,8 +78,22 @@ type Interpretation =
 
 // ---------------------------------------------------------------- helpers
 
+const S = (s: { lang: Lang }): Strings => STRINGS[s.lang];
 const spacedDigits = (d: string) => d.split("").join(", ");
 export const groupDigits = (d: string) => d.replace(/(.{4})(?=.)/g, "$1 ");
+
+/** A field's texts in the conversation language (falls back to Hindi). */
+export function fieldText(f: FormField, lang: Lang): FieldText {
+  if (lang === "en" && f.en) return f.en;
+  return {
+    label: f.labelHi,
+    question: f.questionHi,
+    explain: f.explainHi,
+    example: f.exampleHi,
+    find: f.findHi,
+    check: f.checkHi,
+  };
+}
 
 export function isVisible(field: FormField, answers: Record<string, Answer>): boolean {
   if (!field.showIf) return true;
@@ -98,12 +117,14 @@ export function visibleFields(form: FormDef, answers: Record<string, Answer>): F
   return form.fields.filter((f) => isVisible(f, answers));
 }
 
-export function describeNotesHi(notes: Denominations): string {
+/** Notes as a sentence: "500 के 4 नोट, 100 के 5 नोट" / "4 notes of 500, 5 notes of 100" */
+export function describeNotesSpoken(notes: Denominations, lang: Lang): string {
   return NOTE_VALUES.filter((v) => notes[v])
-    .map((v) => `${v} के ${notes[v]} नोट`)
+    .map((v) => STRINGS[lang].readback.notesOf(v, notes[v]!))
     .join(", ");
 }
 
+/** Notes as written on the slip: "500 × 4 = 2,000" per line */
 export function describeNotesEn(notes: Denominations): string {
   return NOTE_VALUES.filter((v) => notes[v])
     .map((v) => `${v} × ${notes[v]} = ${formatINR(v * notes[v]!)}`)
@@ -129,8 +150,8 @@ export function looksSensitive(text: string): boolean {
 
 // ---------------------------------------------------------------- interpret answers
 
-function fromCheck<T>(c: Check<T>, ok: (v: T) => Interpretation): Interpretation {
-  return c.ok ? ok(c.value) : { kind: "error", reason: c.reasonHi };
+function fromCheck<T>(c: Check<T>, lang: Lang, ok: (v: T) => Interpretation): Interpretation {
+  return c.ok ? ok(c.value) : { kind: "error", reason: lang === "en" ? c.reasonEn : c.reasonHi };
 }
 
 /** Mobile numbers read as 5+5 ("98765 43210"); other IDs in groups of 4. */
@@ -144,94 +165,113 @@ function interpretDigits(
   what: string,
   group: (d: string) => string = groupDigits,
 ): Interpretation {
+  const t = S(s);
   const { digits } = parseDigitSequence(text);
   const all = s.partial + digits;
-  if (all.length === 0) return { kind: "error", reason: hi.noDigits };
+  if (all.length === 0) return { kind: "error", reason: t.noDigits };
   if (all.length < minLen) {
-    return { kind: "partial", digits: all, say: hi.partialDigits(all.length, spacedDigits(all)) };
+    return { kind: "partial", digits: all, say: t.partialDigits(all.length, spacedDigits(all)) };
   }
-  return fromCheck(validate(all), (v) => ({
+  return fromCheck(validate(all), s.lang, (v) => ({
     kind: "ok",
     answer: { value: v, display: group(v) },
-    readback: `${what}: ${spacedDigits(v)}। कुल ${v.length} अंक।`,
+    readback: `${what}: ${spacedDigits(v)}${t.fullStop} ${t.readback.digitsTotal(v.length)}`,
   }));
 }
 
 export function checkNotes(
   notes: Denominations,
   answers: Record<string, Answer>,
+  lang: Lang = "hi",
   unparsed: string[] = [],
   withdrawn: number[] = [],
 ): Interpretation {
+  const t = STRINGS[lang];
   const total = denominationTotal(notes);
   // ₹2000 notes can't be deposited at a branch any more — say so plainly.
   if (withdrawn.length) {
-    return { kind: "error", reason: hi.withdrawnNotes, notes };
+    return { kind: "error", reason: t.withdrawnNotes, notes };
   }
-  if (total === 0) return { kind: "error", reason: hi.notesNotUnderstood };
+  if (total === 0) return { kind: "error", reason: t.notesNotUnderstood };
   const amount = Number(answers.amount?.value ?? 0);
-  const extra = unparsed.length ? ` ${hi.notesPartlyUnderstood(unparsed.join(", "))}` : "";
+  const extra = unparsed.length ? ` ${t.notesPartlyUnderstood(unparsed.join(", "))}` : "";
   if (amount && total !== amount) {
     return {
       kind: "error",
-      reason: hi.notesMismatch(describeNotesHi(notes), formatINR(total), formatINR(amount), formatINR(Math.abs(amount - total))) + extra,
+      reason:
+        t.notesMismatch(
+          describeNotesSpoken(notes, lang),
+          formatINR(total),
+          formatINR(amount),
+          formatINR(Math.abs(amount - total)),
+        ) + extra,
       notes,
     };
   }
   return {
     kind: "ok",
     answer: { value: describeNotesEn(notes), display: describeNotesEn(notes), notes },
-    readback: `${describeNotesHi(notes)}। कुल ${formatINR(total)} रुपये${amount ? `, ${hi.notesMatch}` : ""}।${extra}`,
+    readback: `${describeNotesSpoken(notes, lang)}${t.fullStop} ${t.readback.notesTotal(formatINR(total))}${
+      amount ? `, ${t.notesMatch}` : ""
+    }${t.fullStop}${extra}`,
   };
 }
 
 function interpret(field: FormField, text: string, s: FlowState, ctx: Ctx): Interpretation {
+  const t = S(s);
   switch (field.type) {
     case "date": {
       const d = parseSpokenDate(text, ctx.today);
-      if (!d) return { kind: "error", reason: hi.dateNotUnderstood };
-      return { kind: "ok", answer: { value: d, display: d }, readback: `तारीख़: ${spokenDateHi(d)}।` };
+      if (!d) return { kind: "error", reason: t.dateNotUnderstood };
+      return {
+        kind: "ok",
+        answer: { value: d, display: d },
+        readback: `${t.readback.date}: ${spokenDate(d, s.lang)}${t.fullStop}`,
+      };
     }
     case "name":
     case "branch": {
       const name = toEnglishName(text);
-      const check =
+      const check: Check =
         field.type === "name"
           ? validateName(name)
           : /[A-Za-z]{2,}/.test(name)
-            ? ({ ok: true, value: name } as const)
-            : ({ ok: false, reasonHi: hi.nameNotUnderstood } as const);
-      return fromCheck(check, (v) => ({
+            ? { ok: true, value: name }
+            : { ok: false, reasonHi: STRINGS.hi.nameNotUnderstood, reasonEn: STRINGS.en.nameNotUnderstood };
+      return fromCheck(check, s.lang, (v) => ({
         kind: "ok",
         answer: { value: v.toUpperCase(), display: v.toUpperCase() },
-        readback: field.type === "name" ? `${v}। ${hi.spelling}: ${spellOut(v.toUpperCase())}।` : `${v}।`,
+        readback:
+          field.type === "name"
+            ? `${v}${t.fullStop} ${t.spelling}: ${spellOut(v.toUpperCase())}${t.fullStop}`
+            : `${v}${t.fullStop}`,
       }));
     }
     case "accountNumber":
-      return interpretDigits(text, s, 9, validateAccountNumber, "खाता नंबर");
+      return interpretDigits(text, s, 9, validateAccountNumber, t.readback.accountNumber);
     case "mobile":
-      return interpretDigits(text, s, 10, validateMobile, "मोबाइल नंबर", groupMobile);
+      return interpretDigits(text, s, 10, validateMobile, t.readback.mobile, groupMobile);
     case "amount":
-      return fromCheck(validateAmount(parseAmount(text)), (v) => ({
+      return fromCheck(validateAmount(parseAmount(text)), s.lang, (v) => ({
         kind: "ok",
         answer: { value: String(v), display: `₹ ${formatINR(v)}` },
-        readback: `${formatINR(v)} रुपये।`,
+        readback: `${formatINR(v)} ${t.rupees}${t.fullStop}`,
       }));
     case "denominations": {
       const { notes, unparsed, withdrawn } = parseDenominations(text);
-      return checkNotes(notes, s.answers, unparsed, withdrawn);
+      return checkNotes(notes, s.answers, s.lang, unparsed, withdrawn);
     }
     case "pan":
-      return fromCheck(validatePan(parsePan(text)), (v) => ({
+      return fromCheck(validatePan(parsePan(text)), s.lang, (v) => ({
         kind: "ok",
         answer: { value: v, display: v },
-        readback: `पैन: ${spellOut(v)}।`,
+        readback: `${t.readback.pan}: ${spellOut(v)}${t.fullStop}`,
       }));
     default: {
       const cleaned = text.trim();
-      if (!cleaned) return { kind: "error", reason: hi.notUnderstood };
+      if (!cleaned) return { kind: "error", reason: t.notUnderstood };
       const v = hasDevanagari(cleaned) ? transliterate(cleaned) : cleaned;
-      return { kind: "ok", answer: { value: v, display: v }, readback: `${v}।` };
+      return { kind: "ok", answer: { value: v, display: v }, readback: `${v}${t.fullStop}` };
     }
   }
 }
@@ -243,21 +283,24 @@ function speak(s: FlowState, say: string, patch: Partial<FlowState> = {}): FlowS
 }
 
 function finish(s: FlowState, prefix = ""): FlowState {
-  return speak(s, prefix + hi.allDone, {
+  const t = S(s);
+  return speak(s, prefix + t.allDone, {
     phase: "done",
     candidate: null,
     partial: "",
     listen: false,
     singleEdit: false,
     error: null,
-    prompt: hi.allDone,
+    prompt: t.allDone,
   });
 }
 
 /** Move to a field and say its opening line. */
 export function enterField(form: FormDef, s: FlowState, index: number, ctx: Ctx, prefix = ""): FlowState {
   if (index < 0 || index >= form.fields.length) return finish(s, prefix);
+  const t = S(s);
   const f = form.fields[index];
+  const ft = fieldText(f, s.lang);
   const base: FlowState = {
     ...s,
     index,
@@ -271,24 +314,26 @@ export function enterField(form: FormDef, s: FlowState, index: number, ctx: Ctx,
   };
 
   if (f.type === "selfFill") {
-    const prompt = `${f.questionHi} ${hi.sayDoneWhenWritten}`;
+    const prompt = `${ft.question} ${t.sayDoneWhenWritten}`;
     return speak(base, prefix + prompt, { phase: "info", prompt });
   }
   if (f.type === "date") {
     const today = formatDate(ctx.today);
-    const prompt = `${f.questionHi} ${hi.todayIs(spokenDateHi(today))}`;
+    const prompt = `${ft.question} ${t.todayIs(spokenDate(today, s.lang))}`;
     return speak(base, prefix + prompt, { phase: "confirm", candidate: { value: today, display: today }, prompt });
   }
   if (f.type === "amountWords") {
     const v = valueFor(form, f, s.answers);
-    const prompt = v ? `${f.questionHi} ${hi.write}: ${v.value}। ${hi.sayYesToContinue}` : `${f.questionHi} ${hi.sayYesToContinue}`;
+    const prompt = v
+      ? `${ft.question} ${t.write}: ${v.value}${t.fullStop} ${t.sayYesToContinue}`
+      : `${ft.question} ${t.sayYesToContinue}`;
     return speak(base, prefix + prompt, { phase: "info", candidate: v, prompt });
   }
   if (f.type === "info") {
-    const prompt = `${f.questionHi} ${hi.sayYesToContinue}`;
+    const prompt = `${ft.question} ${t.sayYesToContinue}`;
     return speak(base, prefix + prompt, { phase: "info", prompt });
   }
-  return speak(base, prefix + f.questionHi, { phase: "ask", prompt: f.questionHi });
+  return speak(base, prefix + ft.question, { phase: "ask", prompt: ft.question });
 }
 
 function commit(form: FormDef, s: FlowState, answer: Answer | null, ctx: Ctx, prefix = ""): FlowState {
@@ -300,8 +345,9 @@ function commit(form: FormDef, s: FlowState, answer: Answer | null, ctx: Ctx, pr
   return enterField(form, next, findVisible(form, s.index + 1, 1, answers), ctx, prefix);
 }
 
-export function initFlow(form: FormDef, ctx: Ctx): FlowState {
+export function initFlow(form: FormDef, ctx: Ctx, lang: Lang = "hi"): FlowState {
   const empty: FlowState = {
+    lang,
     index: 0,
     phase: "ask",
     answers: {},
@@ -318,7 +364,7 @@ export function initFlow(form: FormDef, ctx: Ctx): FlowState {
     draftNotes: null,
     checking: false,
   };
-  return enterField(form, empty, findVisible(form, 0, 1, {}), ctx, hi.welcome);
+  return enterField(form, empty, findVisible(form, 0, 1, {}), ctx, STRINGS[lang].welcome);
 }
 
 /** Jump to one field from the review screen; afterwards return to done. */
@@ -329,10 +375,11 @@ export function editField(form: FormDef, s: FlowState, fieldId: string, ctx: Ctx
 }
 
 function fail(s: FlowState, reason: string, patch: Partial<FlowState> = {}): FlowState {
+  const t = S(s);
   const attempts = s.attempts + 1;
   const suggestTyping = attempts >= 2;
-  // Don't add "फिर से बोलिए" if the reason already tells them what to say.
-  const tail = suggestTyping ? hi.orType : /बोलिए|बताइए/.test(reason) ? "" : hi.sayAgain;
+  // Don't add "say it again" if the reason already tells them what to say.
+  const tail = suggestTyping ? t.orType : /बोलिए|बताइए|say it|tell me/i.test(reason) ? "" : t.sayAgain;
   return speak(s, `${reason} ${tail}`.trim(), {
     attempts,
     suggestTyping,
@@ -342,7 +389,7 @@ function fail(s: FlowState, reason: string, patch: Partial<FlowState> = {}): Flo
 }
 
 function propose(s: FlowState, r: Extract<Interpretation, { kind: "ok" }>): FlowState {
-  const prompt = `${r.readback} ${hi.isThisRight}`;
+  const prompt = `${r.readback} ${S(s).isThisRight}`;
   return speak(s, prompt, { phase: "confirm", candidate: r.answer, prompt, partial: "", error: null });
 }
 
@@ -350,27 +397,29 @@ function propose(s: FlowState, r: Extract<Interpretation, { kind: "ok" }>): Flow
 export function handleCommand(form: FormDef, s: FlowState, cmd: Command, ctx: Ctx): FlowState {
   const f = currentField(form, s);
   if (!f) return s;
+  const t = S(s);
+  const ft = fieldText(f, s.lang);
   switch (cmd) {
     case "repeat":
       return speak(s, s.prompt);
     case "explain": {
       const tail =
         s.phase === "confirm"
-          ? hi.isThisRight
+          ? t.isThisRight
           : f.type === "selfFill"
-            ? s.checking ? (f.checkHi ?? hi.sayDoneWhenWritten) : hi.sayDoneWhenWritten
+            ? s.checking ? (ft.check ?? t.sayDoneWhenWritten) : t.sayDoneWhenWritten
             : s.phase === "info"
-              ? hi.sayYesToContinue
-              : hi.nowSpeak;
-      return speak(s, [f.explainHi, f.exampleHi, tail].filter(Boolean).join(" "));
+              ? t.sayYesToContinue
+              : t.nowSpeak;
+      return speak(s, [ft.explain, ft.example, tail].filter(Boolean).join(" "));
     }
     case "back": {
       const prev = findVisible(form, s.index - 1, -1, s.answers);
-      if (prev === -1) return speak(s, `${hi.firstQuestion} ${s.prompt}`);
+      if (prev === -1) return speak(s, `${t.firstQuestion} ${s.prompt}`);
       return enterField(form, { ...s, singleEdit: false }, prev, ctx);
     }
     case "skip":
-      return commit(form, s, null, ctx, hi.skipped);
+      return commit(form, s, null, ctx, t.skipped);
     case "yes":
     case "no":
       return handleYesNo(form, s, cmd, ctx);
@@ -378,85 +427,90 @@ export function handleCommand(form: FormDef, s: FlowState, cmd: Command, ctx: Ct
 }
 
 function handleYesNo(form: FormDef, s: FlowState, yn: "yes" | "no", ctx: Ctx): FlowState {
+  const t = S(s);
   const f = form.fields[s.index];
+  const ft = fieldText(f, s.lang);
   if (s.phase === "info" && f.type === "selfFill") {
     if (yn === "yes") {
       // "Done" → ask them to check it themselves (we never see the value).
-      if (f.checkHi && !s.checking) return speak(s, f.checkHi, { checking: true, prompt: f.checkHi });
-      return commit(form, { ...s, checking: false }, { value: "", display: "", selfFilled: true }, ctx, hi.selfFillDone);
+      if (ft.check && !s.checking) return speak(s, ft.check, { checking: true, prompt: ft.check });
+      return commit(form, { ...s, checking: false }, { value: "", display: "", selfFilled: true }, ctx, t.selfFillDone);
     }
-    return speak(s, s.checking ? hi.checkAgain : hi.takeYourTime);
+    return speak(s, s.checking ? t.checkAgain : t.takeYourTime);
   }
   if (s.phase === "info") {
-    return yn === "yes" ? commit(form, s, s.candidate, ctx) : speak(s, hi.whenReadySayYes);
+    return yn === "yes" ? commit(form, s, s.candidate, ctx) : speak(s, t.whenReadySayYes);
   }
   if (s.phase === "confirm") {
     if (yn === "yes") {
       if (f.confirmTwice && s.candidate) {
-        return speak(s, hi.askAgainForSafety(f.labelHi), { phase: "repeatEntry", partial: "", prompt: hi.askAgainForSafety(f.labelHi) });
+        const again = t.askAgainForSafety(ft.label);
+        return speak(s, again, { phase: "repeatEntry", partial: "", prompt: again });
       }
       return commit(form, s, s.candidate, ctx);
     }
-    const prompt = f.type === "date" ? hi.sayTheDate : f.questionHi;
-    return speak(s, `${hi.okSayAgain} ${prompt}`, { phase: "ask", candidate: null, partial: "", prompt });
+    const prompt = f.type === "date" ? t.sayTheDate : ft.question;
+    return speak(s, `${t.okSayAgain} ${prompt}`, { phase: "ask", candidate: null, partial: "", prompt });
   }
   // In ask phase a plain yes/no is not an answer.
   if (yn === "no" && s.partial) {
-    return speak(s, hi.startOver, { partial: "" });
+    return speak(s, t.startOver, { partial: "" });
   }
   if (yn === "no" && f.optional) {
-    return commit(form, s, null, ctx, hi.skipped);
+    return commit(form, s, null, ctx, t.skipped);
   }
-  return fail(s, hi.notUnderstood);
+  return fail(s, t.notUnderstood);
 }
 
 /** Main entry point: the user said (or typed) something. */
 export function handleInput(form: FormDef, s: FlowState, text: string, ctx: Ctx): FlowState {
   const f = currentField(form, s);
-  const t = text.trim();
-  if (!f || !t) return s;
+  const input = text.trim();
+  if (!f || !input) return s;
+  const t = S(s);
+  const ft = fieldText(f, s.lang);
 
-  const cmd = detectCommand(t);
+  const cmd = detectCommand(input);
   if (cmd && cmd !== "yes" && cmd !== "no") return handleCommand(form, s, cmd, ctx);
 
   if (s.phase === "info") {
     // Privacy guard: if someone reads out their account number / mobile / PAN anyway,
     // don't use it, don't repeat it — just ask them to write it on paper instead.
-    if (f.type === "selfFill" && looksSensitive(t)) return speak(s, hi.dontTellMe);
+    if (f.type === "selfFill" && looksSensitive(input)) return speak(s, t.dontTellMe);
     if (cmd) return handleYesNo(form, s, cmd, ctx);
-    return speak(s, f.type === "selfFill" ? hi.sayDoneWhenWritten : hi.sayYesToContinue);
+    return speak(s, f.type === "selfFill" ? t.sayDoneWhenWritten : t.sayYesToContinue);
   }
 
   if (s.phase === "confirm") {
-    const yn = detectYesNo(t);
+    const yn = detectYesNo(input);
     if (yn) return handleYesNo(form, s, yn, ctx);
     // Maybe they just said the corrected value directly.
-    const r = interpret(f, t, { ...s, partial: "" }, ctx);
+    const r = interpret(f, input, { ...s, partial: "" }, ctx);
     if (r.kind === "ok") return propose(s, r);
-    return speak(s, hi.pleaseSayYesNo);
+    return speak(s, t.pleaseSayYesNo);
   }
 
   // ask / repeatEntry
   if (cmd) {
-    // Short "हाँ"/"नहीं" during ask: handle as yes/no (skip optional, clear partial).
-    // But a digit-only field might legitimately hear "ना"... digits win if any were found.
-    if (!/\d/.test(t)) return handleYesNo(form, s, cmd, ctx);
+    // Short "yes"/"no" during ask: handle as yes/no (skip optional, clear partial).
+    // But if digits were said, treat it as an answer.
+    if (!/\d/.test(input)) return handleYesNo(form, s, cmd, ctx);
   }
 
-  const r = interpret(f, t, s, ctx);
+  const r = interpret(f, input, s, ctx);
   if (r.kind === "partial") return speak(s, r.say, { partial: r.digits, prompt: r.say, error: null });
   if (r.kind === "error") return fail(s, r.reason, r.notes ? { draftNotes: r.notes } : {});
 
   if (s.phase === "repeatEntry" && s.candidate) {
     if (r.answer.value === s.candidate.value) {
-      return commit(form, s, s.candidate, ctx, hi.bothMatch);
+      return commit(form, s, s.candidate, ctx, t.bothMatch);
     }
-    const msg = hi.bothDiffer(spacedDigits(s.candidate.value), spacedDigits(r.answer.value));
-    return speak(s, `${msg} ${f.questionHi}`, {
+    const msg = t.bothDiffer(spacedDigits(s.candidate.value), spacedDigits(r.answer.value));
+    return speak(s, `${msg} ${ft.question}`, {
       phase: "ask",
       candidate: null,
       partial: "",
-      prompt: f.questionHi,
+      prompt: ft.question,
       error: msg,
     });
   }
@@ -465,7 +519,7 @@ export function handleInput(form: FormDef, s: FlowState, text: string, ctx: Ctx)
 
 /** Notes edited with the +/- buttons instead of voice. */
 export function submitNotes(form: FormDef, s: FlowState, notes: Denominations): FlowState {
-  const r = checkNotes(notes, s.answers);
+  const r = checkNotes(notes, s.answers, s.lang);
   if (r.kind === "ok") return propose(s, r);
   if (r.kind === "error") return speak(s, r.reason, { error: r.reason, listen: false, draftNotes: notes });
   void form;
@@ -475,13 +529,14 @@ export function submitNotes(form: FormDef, s: FlowState, notes: Denominations): 
 /** Microphone heard nothing. */
 export function noSpeech(s: FlowState): FlowState {
   const attempts = s.attempts + 1;
-  return speak(s, hi.heardNothing, { attempts, suggestTyping: attempts >= 2, listen: false });
+  return speak(s, S(s).heardNothing, { attempts, suggestTyping: attempts >= 2, listen: false });
 }
 
 /** Which recognizer language the current step needs. */
 export function listenLangFor(form: FormDef, s: FlowState): "hi-IN" | "en-IN" {
+  if (s.lang === "en") return SPEECH_LANG.en; // everything in Indian English
   const f = currentField(form, s);
-  // Yes/no and commands are always in Hindi.
+  // Hindi conversation: yes/no and commands in Hindi; names/places in Indian English.
   if (!f || s.phase === "confirm" || s.phase === "info") return "hi-IN";
   return f.listenLang ?? "hi-IN";
 }

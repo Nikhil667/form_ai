@@ -6,16 +6,18 @@ export type Command = "yes" | "no" | "repeat" | "explain" | "back" | "skip";
 
 // Multi-word phrases are checked first, so "समझ नहीं आया" is "explain", not "no".
 const PHRASES: Array<[Command, string[]]> = [
-  ["explain", ["समझ नहीं आया", "समझ नहीं", "क्या मतलब", "मतलब क्या", "नहीं समझा", "नहीं समझी", "what does it mean", "don't understand", "not understand"]],
-  ["repeat", ["फिर से", "एक बार और", "फिर से बोलो", "फिर बोलो", "say again", "once more", "one more time"]],
+  ["explain", ["समझ नहीं आया", "समझ नहीं", "क्या मतलब", "मतलब क्या", "नहीं समझा", "नहीं समझी", "what does it mean", "don't understand", "not understand", "what is this", "what is that", "what does this mean"]],
+  ["repeat", ["फिर से", "एक बार और", "फिर से बोलो", "फिर बोलो", "say again", "once more", "one more time", "say that again", "come again"]],
   ["skip", ["छोड़ दो", "छोड़ दीजिए", "बाद में"]],
   ["back", ["पीछे जाओ", "वापस जाओ", "go back"]],
   ["yes", [
     "जी हां", "जी हाँ", "हां जी", "हाँ जी", "सही है", "ठीक है", "बिल्कुल सही",
     // "done" — after writing something on paper
     "हो गया", "हो गई", "हो गए", "लिख लिया", "लिख दिया", "कर दिया", "हो चुका", "ho gaya", "likh liya",
+    "that's right", "that is right", "it's correct", "it is correct", "yes it is", "i have written it",
+    "i wrote it", "all done", "i am done", "i'm done", "go ahead",
   ]],
-  ["no", ["सही नहीं", "ठीक नहीं", "गलत है", "ग़लत है", "नहीं है", "जी नहीं", "नहीं जी"]],
+  ["no", ["सही नहीं", "ठीक नहीं", "गलत है", "ग़लत है", "नहीं है", "जी नहीं", "नहीं जी", "not yet", "not correct", "that's wrong"]],
 ];
 
 // Romanised forms ("samjhao") matter: name fields listen in Indian English, which writes

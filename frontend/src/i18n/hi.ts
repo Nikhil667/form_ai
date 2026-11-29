@@ -1,18 +1,25 @@
 // Every Hindi sentence the app speaks or shows, in one place.
-// To add another language later, copy this file and translate.
-
-const MONTHS_HI = [
-  "जनवरी", "फ़रवरी", "मार्च", "अप्रैल", "मई", "जून",
-  "जुलाई", "अगस्त", "सितंबर", "अक्टूबर", "नवंबर", "दिसंबर",
-];
-
-/** "29/11/2026" → "29 नवंबर 2026" (reads naturally in Hindi text-to-speech) */
-export function spokenDateHi(ddmmyyyy: string): string {
-  const [d, m, y] = ddmmyyyy.split("/").map(Number);
-  return `${d} ${MONTHS_HI[m - 1]} ${y}`;
-}
+// en.ts has the same keys in English. To add a language: copy en.ts and translate.
 
 export const hi = {
+  months: [
+    "जनवरी", "फ़रवरी", "मार्च", "अप्रैल", "मई", "जून",
+    "जुलाई", "अगस्त", "सितंबर", "अक्टूबर", "नवंबर", "दिसंबर",
+  ],
+  fullStop: "।",
+  rupees: "रुपये",
+
+  // Read-back of answers
+  readback: {
+    date: "तारीख़",
+    accountNumber: "खाता नंबर",
+    mobile: "मोबाइल नंबर",
+    pan: "पैन",
+    digitsTotal: (n: number) => `कुल ${n} अंक।`,
+    notesOf: (value: number, count: number) => `${value} के ${count} नोट`,
+    notesTotal: (total: string) => `कुल ${total} रुपये`,
+  },
+
   // Flow
   welcome: "नमस्ते! मैं आपके साथ यह फॉर्म एक-एक बॉक्स करके भरूँगी। ",
   allDone: "बहुत बढ़िया! सारी जानकारी तैयार है। अब स्क्रीन पर देखकर हर बॉक्स में लिखिए।",
@@ -71,7 +78,7 @@ export const hi = {
     busy: "माइक कोई और ऐप इस्तेमाल कर रहा है। उसे बंद करके फिर से दबाइए।",
     network: "इंटरनेट की समस्या है। आवाज़ पहचानने के लिए इंटरनेट चाहिए। आप टाइप कर सकते हैं।",
     blocked: "माइक की अनुमति नहीं मिली। ब्राउज़र में ऊपर ताले (🔒) के निशान पर दबाकर माइक चालू करें, या नीचे टाइप करें।",
-    noHindiVoice:
+    noVoice:
       "आपके फ़ोन में हिंदी आवाज़ नहीं मिली। सेटिंग्स में 'टेक्स्ट-टू-स्पीच' में हिंदी जोड़ें। तब तक स्क्रीन पर लिखा पढ़ें।",
   },
 
@@ -129,5 +136,23 @@ export const hi = {
     amountShouldBe: "रक़म",
     checkNotes: "जाँचें",
     step: (n: number, total: number) => `${n} / ${total}`,
+    comingSoonShort: "जल्द",
+    replay: "फिर से सुनें",
+    secondCheck: "🔒 दूसरी बार जाँच रहे हैं…",
+    digitsSoFar: (n: number) => `अभी तक ${n} अंक`,
+    notesDiff: (diff: string) => `(फ़र्क ₹${diff})`,
+    notesReviewMismatch: (total: string, amount: string) =>
+      `⚠ नोटों का जोड़ ₹${total} है, पर रक़म ₹${amount} है। नोट दोबारा भरें।`,
+    decrease: (v: number) => `₹${v} कम करें`,
+    increase: (v: number) => `₹${v} ज़्यादा करें`,
+    zoomBadge: "🔍 बड़ा देखें",
+    openZoom: "पर्ची बड़ी करके देखें",
+    zoomHint: "दो उँगलियों से ज़ूम करें · फ़ोन घुमाकर और बड़ा देखें",
+    close: "बंद करें",
+    zoomIn: "बड़ा करें",
+    zoomOut: "छोटा करें",
+    wholeSlip: "पूरी पर्ची",
   },
 };
+
+export type Strings = typeof hi;

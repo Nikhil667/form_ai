@@ -5,6 +5,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import type { Answer, FormDef } from "../types";
 import { SlipViewer } from "./SlipViewer";
 import { XIcon } from "./icons";
+import { useT } from "../i18n";
 
 interface Props {
   form: FormDef;
@@ -26,6 +27,7 @@ const MAX = 6;
 const clampScale = (s: number) => Math.min(MAX, Math.max(MIN, s));
 
 export function SlipZoom({ form, answers, focusId, numbered, onClose }: Props) {
+  const { t } = useT();
   const areaRef = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ cw: 0, ch: 0, w: 0, h: 0 }); // container + fitted content size
   const [view, setView] = useState<View>({ s: 1, x: 0, y: 0 });
@@ -168,8 +170,8 @@ export function SlipZoom({ form, answers, focusId, numbered, onClose }: Props) {
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-slate-900" role="dialog" aria-modal="true">
       <div className="flex items-center gap-2 px-3 py-2 text-white">
-        <p className="flex-1 text-sm opacity-80">दो उँगलियों से ज़ूम करें · फ़ोन घुमाकर और बड़ा देखें</p>
-        <button type="button" onClick={close} aria-label="बंद करें" className="rounded-full bg-white/15 p-2 active:bg-white/25">
+        <p className="flex-1 text-sm opacity-80">{t.ui.zoomHint}</p>
+        <button type="button" onClick={close} aria-label={t.ui.close} className="rounded-full bg-white/15 p-2 active:bg-white/25">
           <XIcon className="h-6 w-6" />
         </button>
       </div>
@@ -194,7 +196,7 @@ export function SlipZoom({ form, answers, focusId, numbered, onClose }: Props) {
       </div>
 
       <div className="flex items-center justify-center gap-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-        <button type="button" className={roundBtn} onClick={() => step(1 / 1.5)} aria-label="छोटा करें">
+        <button type="button" className={roundBtn} onClick={() => step(1 / 1.5)} aria-label={t.ui.zoomOut}>
           −
         </button>
         <button
@@ -202,9 +204,9 @@ export function SlipZoom({ form, answers, focusId, numbered, onClose }: Props) {
           className="rounded-full bg-white/15 px-4 py-2 text-white active:bg-white/25"
           onClick={() => setView(clamp({ s: 1, x: 0, y: 0 }))}
         >
-          पूरी पर्ची
+          {t.ui.wholeSlip}
         </button>
-        <button type="button" className={roundBtn} onClick={() => step(1.5)} aria-label="बड़ा करें">
+        <button type="button" className={roundBtn} onClick={() => step(1.5)} aria-label={t.ui.zoomIn}>
           +
         </button>
       </div>

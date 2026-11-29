@@ -162,6 +162,10 @@ describe("denominations", () => {
     ["चार पाँच सौ वाले और पाँच सौ वाले", { 500: 4, 100: 5 }, 2500],
     ["दो सौ के दस नोट", { 200: 10 }, 2000],
     ["4 notes of 500 and 3 of 100", { 500: 4, 100: 3 }, 2300],
+    // English "of" is count-first: "5 notes of 100" is five ₹100 notes, not a hundred ₹5 notes
+    ["4 notes of 500 and 5 notes of 100", { 500: 4, 100: 5 }, 2500],
+    ["100 notes of 5", { 5: 100 }, 500],
+    ["पाँच के दस नोट", { 5: 10 }, 50],
   ])("%s", (input, notes, total) => {
     const r = parseDenominations(input);
     expect(r.notes).toEqual(notes);

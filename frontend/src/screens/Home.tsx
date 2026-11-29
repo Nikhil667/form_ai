@@ -1,19 +1,24 @@
-import { hi } from "../i18n/hi";
+import { useT, type Lang } from "../i18n";
 import { CameraIcon, FormIcon, LockIcon } from "../components/icons";
 import { isSttSupported } from "../voice/listen";
+
 interface Props {
+  onLangChange: (lang: Lang) => void;
   onStartSample: () => void;
 }
 
-const LANGUAGES = [
+// Conversation languages. Each label is written in its own script.
+const LANGUAGES: Array<{ code: string; label: string; ready: boolean }> = [
   { code: "hi", label: "हिन्दी", ready: true },
+  { code: "en", label: "English", ready: true },
   { code: "mr", label: "मराठी", ready: false },
   { code: "bn", label: "বাংলা", ready: false },
   { code: "ta", label: "தமிழ்", ready: false },
   { code: "kn", label: "ಕನ್ನಡ", ready: false },
 ];
 
-export function Home({ onStartSample }: Props) {
+export function Home({ onLangChange, onStartSample }: Props) {
+  const { t, lang } = useT();
   const sttOk = isSttSupported();
 
   return (
@@ -21,32 +26,50 @@ export function Home({ onStartSample }: Props) {
       <header className="flex flex-col items-center gap-3 text-center">
         <img src="/icon.svg" alt="" className="h-16 w-16" />
         <div>
-          <h1 className="text-3xl font-bold text-brand-900">{hi.ui.appName}</h1>
-          <p className="text-sm font-semibold text-slate-500">{hi.ui.appSubtitle}</p>
+          <h1 className="text-3xl font-bold text-brand-900">{t.ui.appName}</h1>
+          <p className="text-sm font-semibold text-slate-500">{t.ui.appSubtitle}</p>
         </div>
-        <p className="text-lg text-slate-700">{hi.ui.tagline}</p>
+        <p className="text-lg text-slate-700">{t.ui.tagline}</p>
       </header>
 
       <section className="rounded-2xl bg-white p-4 shadow-sm">
-        <div className="mb-2 text-sm font-semibold text-slate-600">{hi.ui.language}</div>
-        <div className="flex flex-wrap gap-2">
-          {LANGUAGES.map((l) => (
-            <span
-              key={l.code}
-              className={
-                l.ready
-                  ? "rounded-full bg-brand-900 px-4 py-1.5 font-semibold text-white"
-                  : "rounded-full border border-slate-200 px-3 py-1.5 text-slate-400"
-              }
-              title={l.ready ? undefined : hi.ui.uploadSoon}
-            >
-              {l.label}
-              {!l.ready && <span className="ml-1 text-[10px]">({hi.ui.uploadSoon})</span>}
-            </span>
-          ))}
+        <div className="mb-2 text-sm font-semibold text-slate-600">{t.ui.language}</div>
+        <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={t.ui.language}>
+          {LANGUAGES.map((l) => {
+            if (!l.ready) {
+              return (
+                <span
+                  key={l.code}
+                  className="rounded-full border border-slate-200 px-3 py-1.5 text-slate-400"
+                  title={t.ui.uploadSoon}
+                >
+                  {l.label}
+                  <span className="ml-1 text-[10px]">({t.ui.comingSoonShort})</span>
+                </span>
+              );
+            }
+            const selected = l.code === lang;
+            return (
+              <button
+                key={l.code}
+                type="button"
+                role="radio"
+                aria-checked={selected}
+                onClick={() => onLangChange(l.code as Lang)}
+                className={
+                  selected
+                    ? "rounded-full bg-brand-900 px-4 py-1.5 font-semibold text-white"
+                    : "rounded-full border-2 border-brand-900 bg-white px-4 py-1.5 font-semibold text-brand-900 active:bg-brand-50"
+                }
+              >
+                {selected && "✓ "}
+                {l.label}
+              </button>
+            );
+          })}
         </div>
         <div className="mt-3 text-sm text-slate-500">
-          {hi.ui.formLanguage}: <span className="font-semibold text-slate-700">English</span>
+          {t.ui.formLanguage}: <span className="font-semibold text-slate-700">English</span>
         </div>
       </section>
 
@@ -58,8 +81,8 @@ export function Home({ onStartSample }: Props) {
         >
           <FormIcon className="h-10 w-10 shrink-0" />
           <span>
-            <span className="block text-xl font-bold">{hi.ui.trySample}</span>
-            <span className="block text-sm opacity-80">{hi.ui.trySampleSub}</span>
+            <span className="block text-xl font-bold">{t.ui.trySample}</span>
+            <span className="block text-sm opacity-80">{t.ui.trySampleSub}</span>
           </span>
         </button>
 
@@ -67,27 +90,27 @@ export function Home({ onStartSample }: Props) {
         <button
           type="button"
           disabled
-          aria-label={`${hi.ui.uploadForm} (${hi.ui.uploadSoon})`}
+          aria-label={`${t.ui.uploadForm} (${t.ui.uploadSoon})`}
           className="flex cursor-not-allowed items-center gap-4 rounded-2xl border border-slate-200 bg-slate-100 p-5 text-left text-slate-400"
         >
           <CameraIcon className="h-10 w-10 shrink-0 opacity-60" />
           <span>
             <span className="mb-1.5 inline-block rounded-full bg-amber-400 px-3 py-1 text-xs font-bold text-amber-950 shadow-sm">
-              ⏳ {hi.ui.uploadSoon}
+              ⏳ {t.ui.uploadSoon}
             </span>
-            <span className="block text-xl font-bold">{hi.ui.uploadForm}</span>
-            <span className="block text-sm">{hi.ui.uploadSoonDetail}</span>
+            <span className="block text-xl font-bold">{t.ui.uploadForm}</span>
+            <span className="block text-sm">{t.ui.uploadSoonDetail}</span>
           </span>
         </button>
       </section>
 
       {!sttOk && (
-        <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">{hi.ui.browserWarning}</p>
+        <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">{t.ui.browserWarning}</p>
       )}
 
       <p className="mt-auto flex items-start gap-2 text-sm text-slate-500">
         <LockIcon className="mt-0.5 h-4 w-4 shrink-0" />
-        {hi.ui.privacy}
+        {t.ui.privacy}
       </p>
     </main>
   );

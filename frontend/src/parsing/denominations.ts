@@ -16,8 +16,10 @@ export const WITHDRAWN_NOTES = [2000] as const;
 
 const NOTE_SET = new Set<number>([...NOTE_VALUES, ...WITHDRAWN_NOTES]);
 
-// "500 के 4" — denomination comes first
+// "500 के 4" — denomination comes first (Hindi)
 const OF_WORDS = new Set(["के", "का", "की"].map(simplify));
+// "4 notes of 500" — count comes first (English): the reverse of Hindi "के"
+const OF_EN_WORDS = new Set(["of"]);
 // "500 x 4", "500 गुणा 4" — either order
 const TIMES_WORDS = new Set(["x", "×", "गुणा", "into", "times"].map(simplify));
 // "चार पाँच सौ वाले" — count, then denomination
@@ -53,6 +55,12 @@ function splitSearch(tokens: string[], denomFirst: boolean): [number, number] | 
 }
 
 function parseChunk(tokens: string[]): [number, number] | null {
+  const ofEnIdx = tokens.findIndex((t) => OF_EN_WORDS.has(t));
+  if (ofEnIdx > 0) {
+    const left = parseAmountTokens(tokens.slice(0, ofEnIdx)); // count
+    const right = parseAmountTokens(tokens.slice(ofEnIdx + 1)); // note
+    return pair(right, left) ?? pair(left, right);
+  }
   const ofIdx = tokens.findIndex((t) => OF_WORDS.has(t));
   if (ofIdx > 0) {
     const left = parseAmountTokens(tokens.slice(0, ofIdx));

@@ -2,9 +2,9 @@
 
 **Speak in your own language, and NivaForms tells you what every box on a form means, what to write, and where, so you can fill it yourself.**
 
-A voice-first, mobile-first web app (PWA) that guides people through unfamiliar paper forms, starting with a bank cash deposit slip. The user talks in Hindi; the form is in English. The app explains each box in simple language, understands spoken answers, checks them, and shows exactly what to write in which box.
+A voice-first, mobile-first web app (PWA) that guides people through unfamiliar paper forms, starting with a bank cash deposit slip. The user picks the language they want to talk in (**Hindi or English** today); the form itself stays in English. The app explains each box in simple language, understands spoken answers, checks them, and shows exactly what to write in which box.
 
-> Live demo: _add your Vercel link here_ · Demo video: _add your YouTube link here_
+> **Live demo: https://nivaforms.vercel.app** (open in Chrome, allow the microphone) · Demo video: _add your YouTube link here_
 
 ---
 
@@ -16,9 +16,9 @@ This is a **form-literacy** problem more than a translation problem. NivaForms d
 
 ## What it does
 
-1. **Choose the form.** The built-in sample is a real public-sector bank pay-in-slip, with the bank's name and logo blurred.
+1. **Choose your language and the form.** Talk in Hindi or English, and the form's language stays separate (English for this slip). The built-in sample is a real public-sector bank pay-in-slip, with the bank's name and logo blurred.
 2. **Box by box, by voice.** The app speaks each question in Hindi, highlights and zooms to the exact box on the slip, and listens to the answer.
-3. **Understands natural Hindi.** "दो हज़ार पाँच सौ", "पच्चीस सौ", "ढाई हज़ार" → ₹2,500. "my name is Rahul Kumar" → RAHUL KUMAR.
+3. **Understands natural speech.** "दो हज़ार पाँच सौ", "पच्चीस सौ", "ढाई हज़ार", "two thousand five hundred" → ₹2,500. "my name is Rahul Kumar" → RAHUL KUMAR.
 4. **Confirms before saving.** Every answer is read back: "क्या यह सही है?"
 5. **Does the hard parts for you.** Amount in words ("Two Thousand Five Hundred Only"), the notes table and today's date in DD/MM/YYYY.
 6. **Catches mistakes.** If your notes don't add up to the amount, it tells you the exact difference.
@@ -32,14 +32,14 @@ Nothing is saved anywhere. Answers live only in the open browser tab and disappe
 
 ### Voice commands (any time)
 
-| Say | What happens |
-|---|---|
-| हाँ / सही है / हो गया | yes / done |
-| नहीं / गलत | no, ask again |
-| समझाओ / समझ नहीं आया | explain this box in simpler words |
-| दोबारा / फिर से | repeat the question |
-| पीछे | go back one box |
-| छोड़ो | skip (optional boxes) |
+| Say (Hindi) | Say (English) | What happens |
+|---|---|---|
+| हाँ / सही है / हो गया | yes / correct / done | yes / done |
+| नहीं / गलत | no / wrong / not yet | no, ask again |
+| समझाओ / समझ नहीं आया | explain / what does it mean | explain this box in simpler words |
+| दोबारा / फिर से | repeat / say again | repeat the question |
+| पीछे | back | go back one box |
+| छोड़ो | skip | skip (optional boxes) |
 
 Every command also has an on-screen button. Typing works as a fallback everywhere.
 
@@ -98,7 +98,7 @@ cd frontend
 npm test
 ```
 
-109 tests cover Hindi number parsing, amount in words, dates, validation, notes and full form conversations (including the privacy rule), all without a microphone.
+116 tests cover Hindi and English number parsing, amount in words, dates, validation, notes and full form conversations in both languages (including the privacy rule), all without a microphone.
 
 ### Trying it on a phone
 
@@ -120,7 +120,7 @@ form_ai/
 │       ├── forms/         The sample slip: image + box positions + Hindi questions
 │       ├── screens/       Home, Guide (voice steps), Review (copy sheet)
 │       ├── components/    Slip viewer, full-screen zoom, mic button, notes counter
-│       └── i18n/hi.ts     Every Hindi sentence in one place
+│       └── i18n/          Every sentence in Hindi (hi.ts) and English (en.ts), one key each
 ├── backend/               Node + Express + TypeScript (health/config; room for future features)
 └── docker-compose.yml
 ```
@@ -133,8 +133,8 @@ form_ai/
 
 | Dependency | Used for | If it becomes costly or unavailable |
 |---|---|---|
-| Browser Web Speech API (Chrome / Edge) | Hindi speech-to-text | Swap to Bhashini (Govt. of India) or another Indian-language STT. Typing already works. |
-| Browser speech synthesis | Hindi voice | Swap to any Indian-language TTS. All text is also shown on screen. |
+| Browser Web Speech API (Chrome / Edge) | Hindi / English speech-to-text | Swap to Bhashini (Govt. of India) or another Indian-language STT. Typing already works. |
+| Browser speech synthesis | Hindi / English voice | Swap to any Indian-language TTS. All text is also shown on screen. |
 | Nothing else | No paid APIs, no keys, no database | — |
 
 Note: Chrome's speech recognition sends audio to Google to recognise it. NivaForms itself stores nothing, and it never asks for private numbers out loud.
@@ -144,7 +144,7 @@ Note: Chrome's speech recognition sends audio to Google to recognise it. NivaFor
 ## Limitations (prototype)
 
 - **One form:** the built-in bank deposit slip. "Upload any form" is shown as *coming soon*.
-- **One conversation language:** Hindi. Other Indian languages are planned (the UI already lists them).
+- **Two conversation languages:** Hindi and English. Other Indian languages are planned (the UI already lists them); adding one means translating `i18n/en.ts` and the form's questions.
 - **Voice needs Chrome or Edge** and an internet connection. Other browsers use typing.
 - **Speech accuracy** depends on the browser and on noise. Every answer is confirmed before it's saved.
 - The sample slip is a real bank's form with its name and logo blurred, used only for demonstration.

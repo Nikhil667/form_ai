@@ -1,13 +1,13 @@
 // The value to copy onto paper — big, clear block letters (or one character per box).
 
-import { CellBoxes } from "./CellBoxes";
+import { CellBoxes, type CellGroup } from "./CellBoxes";
 
 interface Props {
   value: string;
   caption?: string;
   tone?: "pending" | "done";
   /** Show as separate boxes, matching the form's cells (e.g. date DD MM YYYY) */
-  cellGroups?: Array<{ size: number; labelHi: string }>;
+  cellGroups?: CellGroup[];
 }
 
 export function CopyCard({ value, caption, tone = "pending", cellGroups }: Props) {

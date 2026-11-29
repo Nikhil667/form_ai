@@ -196,6 +196,64 @@ describe("negative flows on the real slip", () => {
   });
 });
 
+describe("English conversation", () => {
+  const start = () => initFlow(form, ctx, "en");
+  const EN_RUN = [
+    "yes", // date
+    "yes", // account type
+    "done", "yes", // account number: written, checked
+    "my name is Rahul Kumar", "yes",
+    "Andheri East", "yes",
+    "two thousand five hundred", "yes",
+    "4 notes of 500 and 5 notes of 100", "yes",
+    "yes", // amount in words
+    "done", "yes", // mobile
+    "yes", "yes", "yes", "yes", // cheques, signature, bank use, counterfoil
+  ];
+
+  it("speaks English and fills the same English answers", () => {
+    const s0 = start();
+    expect(s0.say).toContain("Hello");
+    expect(s0.say).toContain("29 November 2026");
+    const s = converse(EN_RUN, s0);
+    expect(s.phase).toBe("done");
+    expect(s.say).toContain("Well done");
+    expect(s.answers.name.value).toBe("RAHUL KUMAR");
+    expect(s.answers.amount.value).toBe("2500");
+    expect(s.answers.denominations.notes).toEqual({ 500: 4, 100: 5 });
+    expect(s.answers.amountWords.value).toBe("Two Thousand Five Hundred Only");
+    expect(s.answers.accountNumber.selfFilled).toBe(true);
+  });
+
+  it("no Hindi in anything the app says in English mode", () => {
+    let s = start();
+    const said: string[] = [s.say];
+    for (const line of EN_RUN) {
+      s = handleInput(form, s, line, ctx);
+      said.push(s.say);
+    }
+    for (const line of said) expect(line).not.toMatch(/[ऀ-ॿ]/);
+  });
+
+  it("privacy guard and notes mismatch in English", () => {
+    const atAccount = converse(["yes", "yes"], start());
+    const s = converse(["my account number is 1234 5678 9012"], atAccount);
+    expect(s.say).toContain("Stop!");
+    expect(JSON.stringify(s)).not.toContain("1234");
+
+    const atNotes = converse(["done", "yes", "Rahul Kumar", "yes", "Andheri", "yes", "2500", "yes"], atAccount);
+    const m = converse(["4 notes of 500 and 3 notes of 100"], atNotes);
+    expect(m.error).toContain("2,300");
+    expect(m.error).toContain("difference is 200 rupees");
+  });
+
+  it("validation reasons come back in English", () => {
+    const atName = converse(["yes", "yes", "done", "yes"], start());
+    const s = converse(["123"], atName);
+    expect(s.error).toBe("I didn't understand the name.");
+  });
+});
+
 // The engine still supports asking IDs by voice (used by the drawn placeholder slip),
 // so those code paths stay tested.
 describe("voice-entered IDs (placeholder slip)", () => {

@@ -1,5 +1,5 @@
 import { MicIcon, SpeakerIcon } from "./icons";
-import { hi } from "../i18n/hi";
+import { useT } from "../i18n";
 
 export type VoiceStatus = "idle" | "speaking" | "listening";
 
@@ -11,8 +11,9 @@ interface Props {
 }
 
 export function MicButton({ status, disabled, size = "lg", onClick }: Props) {
+  const { t } = useT();
   const big = size === "lg";
-  const label = status === "listening" ? hi.ui.listening : status === "speaking" ? hi.ui.speaking : hi.ui.tapToSpeak;
+  const label = status === "listening" ? t.ui.listening : status === "speaking" ? t.ui.speaking : t.ui.tapToSpeak;
   const color =
     status === "listening"
       ? "bg-red-600 text-red-600"

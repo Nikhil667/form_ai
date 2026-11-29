@@ -7,6 +7,7 @@ import type { Answer, Box, FormDef, FormField } from "../types";
 import { isVisible, valueFor, visibleFields } from "../engine/flow";
 import { formatINR } from "../parsing/amountToWords";
 import { cellChars } from "./CellBoxes";
+import { useT } from "../i18n";
 
 interface Props {
   form: FormDef;
@@ -70,6 +71,7 @@ function CellText({ chars, box, aspect }: { chars: string[]; box: Box; aspect: n
 }
 
 export function SlipViewer({ form, answers, activeId, zoom = false, numbered = false, onOpen }: Props) {
+  const { t } = useT();
   const active = form.fields.find((f) => f.id === activeId);
   const transform = zoom ? zoomTransform(active?.box) : "none";
   const visibleIds = visibleFields(form, answers).map((f) => f.id);
@@ -122,12 +124,12 @@ export function SlipViewer({ form, answers, activeId, zoom = false, numbered = f
       style={{ containerType: "inline-size", aspectRatio: `${1 / form.aspect}` }}
       onClick={onOpen ? open : undefined}
       role={onOpen ? "button" : undefined}
-      aria-label={onOpen ? "पर्ची बड़ी करके देखें" : undefined}
+      aria-label={onOpen ? t.ui.openZoom : undefined}
     >
       {onOpen && (
         // Top-left: blank space on the slip, so it never hides a value (bottom-right covered the total).
         <span className="pointer-events-none absolute top-1.5 left-1.5 z-20 rounded-full bg-slate-900/70 px-2 py-0.5 text-[11px] font-semibold text-white">
-          🔍 बड़ा देखें
+          {t.ui.zoomBadge}
         </span>
       )}
       <div

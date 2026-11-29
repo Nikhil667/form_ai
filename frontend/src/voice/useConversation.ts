@@ -22,9 +22,9 @@ import {
   type FlowState,
 } from "../engine/flow";
 import { listen, isSttSupported, micPermission, type ListenHandle } from "./listen";
-import { hasHindiVoice, speak, stopSpeaking } from "./speak";
+import { hasVoice, speak, stopSpeaking } from "./speak";
 import type { VoiceStatus } from "../components/MicButton";
-import { hi } from "../i18n/hi";
+import { STRINGS, SPEECH_LANG } from "../i18n";
 
 const PAUSE_BEFORE_LISTEN_MS = 350;
 
@@ -59,9 +59,11 @@ export function useConversation(
   const [interim, setInterim] = useState("");
   const [micBlocked, setMicBlocked] = useState(false);
   const [micError, setMicError] = useState<string | null>(null);
-  const [noHindiVoice, setNoHindiVoice] = useState(false);
+  const [noVoice, setNoVoice] = useState(false);
   const sttSupported = useMemo(isSttSupported, []);
   const ctx: Ctx = useMemo(() => ({ today: new Date() }), []);
+  const speechLang = SPEECH_LANG[flow.lang];
+  const micText = STRINGS[flow.lang].mic;
 
   const flowRef = useRef(flow);
   flowRef.current = flow;
@@ -73,11 +75,11 @@ export function useConversation(
 
   useWakeLock();
 
-  // One-time checks: is the mic already denied? Is there a Hindi voice?
+  // One-time checks: is the mic already denied? Is there a voice for this language?
   useEffect(() => {
     micPermission().then((p) => p === "denied" && setMicBlocked(true));
-    hasHindiVoice().then((ok) => setNoHindiVoice(!ok));
-  }, []);
+    hasVoice(speechLang).then((ok) => setNoVoice(!ok));
+  }, [speechLang]);
 
   const stopListening = useCallback(() => {
     handleRef.current?.abort();
@@ -114,24 +116,24 @@ export function useConversation(
             // Only give up on the mic if the permission is really denied.
             const p = await micPermission();
             if (p === "denied") setMicBlocked(true);
-            else if (!auto) setMicError(hi.mic.couldNotStart);
+            else if (!auto) setMicError(micText.couldNotStart);
             // Automatic start refused (no recent tap): the mic button is shown; one tap fixes it.
             break;
           }
           case "audio-capture":
-            setMicError(hi.mic.busy);
+            setMicError(micText.busy);
             break;
           case "network":
-            setMicError(hi.mic.network);
+            setMicError(micText.network);
             break;
           case "aborted":
             break;
           default:
-            setMicError(hi.mic.couldNotStart);
+            setMicError(micText.couldNotStart);
         }
       });
     },
-    [form, ctx, setFlow, sttSupported, stopListening],
+    [form, ctx, setFlow, sttSupported, stopListening, micText],
   );
 
   // Whenever the engine has something new to say: say it, pause, then listen.
@@ -141,7 +143,7 @@ export function useConversation(
     (async () => {
       if (!mutedRef.current && flow.say) {
         setStatus("speaking");
-        await speak(flow.say);
+        await speak(flow.say, { lang: speechLang });
       }
       if (cancelled) return;
       setStatus("idle");
@@ -211,7 +213,7 @@ export function useConversation(
   const replay = useCallback(() => {
     stopListening();
     setStatus("speaking");
-    speak(flowRef.current.say).then(() => setStatus("idle"));
+    speak(flowRef.current.say, { lang: SPEECH_LANG[flowRef.current.lang] }).then(() => setStatus("idle"));
   }, [stopListening]);
 
   return {
@@ -219,7 +221,7 @@ export function useConversation(
     interim,
     micBlocked,
     micError,
-    noHindiVoice,
+    noVoice,
     sttSupported,
     act,
     submitText,

@@ -2,7 +2,7 @@
 
 import { NOTE_VALUES, denominationTotal, type Denominations } from "../parsing/denominations";
 import { formatINR } from "../parsing/amountToWords";
-import { hi } from "../i18n/hi";
+import { useT } from "../i18n";
 
 interface Props {
   notes: Denominations;
@@ -12,6 +12,7 @@ interface Props {
 }
 
 export function NotesEditor({ notes, amount, onChange, onCheck }: Props) {
+  const { t } = useT();
   const total = denominationTotal(notes);
   const matches = amount !== null && total === amount;
 
@@ -30,7 +31,7 @@ export function NotesEditor({ notes, amount, onChange, onCheck }: Props) {
                   type="button"
                   className="h-9 w-9 rounded-full border border-slate-300 text-xl leading-none active:bg-slate-100"
                   onClick={() => set(v, c - 1)}
-                  aria-label={`₹${v} कम करें`}
+                  aria-label={t.ui.decrease(v)}
                 >
                   −
                 </button>
@@ -39,7 +40,7 @@ export function NotesEditor({ notes, amount, onChange, onCheck }: Props) {
                   type="button"
                   className="h-9 w-9 rounded-full border border-slate-300 text-xl leading-none active:bg-slate-100"
                   onClick={() => set(v, c + 1)}
-                  aria-label={`₹${v} ज़्यादा करें`}
+                  aria-label={t.ui.increase(v)}
                 >
                   +
                 </button>
@@ -52,11 +53,11 @@ export function NotesEditor({ notes, amount, onChange, onCheck }: Props) {
       <div className="mt-3 flex items-center justify-between border-t pt-3">
         <div>
           <div className="text-lg font-bold">
-            {hi.ui.total}: ₹{formatINR(total)}
+            {t.ui.total}: ₹{formatINR(total)}
           </div>
           {amount !== null && (
             <div className={matches ? "text-sm text-emerald-700" : "text-sm text-red-700"}>
-              {hi.ui.amountShouldBe}: ₹{formatINR(amount)} {matches ? "✓" : `(फ़र्क ₹${formatINR(Math.abs(amount - total))})`}
+              {t.ui.amountShouldBe}: ₹{formatINR(amount)} {matches ? "✓" : t.ui.notesDiff(formatINR(Math.abs(amount - total)))}
             </div>
           )}
         </div>
@@ -66,7 +67,7 @@ export function NotesEditor({ notes, amount, onChange, onCheck }: Props) {
           disabled={total === 0}
           className="rounded-lg bg-brand-900 px-4 py-2 font-semibold text-white disabled:opacity-40"
         >
-          {hi.ui.checkNotes}
+          {t.ui.checkNotes}
         </button>
       </div>
     </div>

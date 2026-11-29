@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import type { FormDef } from "../types";
-import { currentField, visibleFields, type FlowState } from "../engine/flow";
+import { currentField, fieldText, visibleFields, type FlowState } from "../engine/flow";
 import { useConversation } from "../voice/useConversation";
 import { SlipViewer } from "../components/SlipViewer";
 import { SlipZoom } from "../components/SlipZoom";
@@ -12,7 +12,7 @@ import { NotesEditor } from "../components/NotesEditor";
 import { BackIcon, KeyboardIcon, MuteIcon, SpeakerIcon } from "../components/icons";
 import type { Denominations } from "../parsing/denominations";
 import { groupDigits } from "../engine/flow";
-import { hi } from "../i18n/hi";
+import { useT } from "../i18n";
 
 interface Props {
   form: FormDef;
@@ -31,8 +31,10 @@ export function Guide({ form, flow, setFlow, onHome, onReview }: Props) {
   const [zoomFocus, setZoomFocus] = useState<string | null | undefined>(undefined);
   const closeZoom = useCallback(() => setZoomFocus(undefined), []);
 
+  const { t, lang } = useT();
   const convo = useConversation(form, flow, setFlow, muted);
   const field = currentField(form, flow);
+  const ft = field ? fieldText(field, lang) : null;
   const visible = visibleFields(form, flow.answers);
   const stepNo = field ? visible.findIndex((f) => f.id === field.id) + 1 : visible.length;
 
@@ -47,7 +49,7 @@ export function Guide({ form, flow, setFlow, onHome, onReview }: Props) {
   const sayRest =
     showError && flow.say.startsWith(flow.error!) ? flow.say.slice(flow.error!.length).trim() : flow.say;
 
-  // Private steps: nothing to type or say except "हो गया" — the value goes only on paper.
+  // Private steps: nothing to type or say except "done" — the value goes only on paper.
   const isSelfFill = field?.type === "selfFill";
   const showTyping = !isSelfFill && (typing || flow.suggestTyping || convo.micBlocked || !convo.sttSupported);
   const amount = flow.answers.amount ? Number(flow.answers.amount.value) : null;
@@ -65,17 +67,17 @@ export function Guide({ form, flow, setFlow, onHome, onReview }: Props) {
     <main className="mx-auto flex min-h-full max-w-md flex-col">
       {/* Header */}
       <header className="sticky top-0 z-20 flex items-center gap-2 bg-brand-900 px-3 py-2 text-white">
-        <button type="button" onClick={onHome} aria-label={hi.ui.home} className="rounded-full p-1.5 active:bg-white/10">
+        <button type="button" onClick={onHome} aria-label={t.ui.home} className="rounded-full p-1.5 active:bg-white/10">
           <BackIcon className="h-6 w-6" />
         </button>
-        <div className="flex-1 truncate font-semibold">{form.titleHi}</div>
+        <div className="flex-1 truncate font-semibold">{lang === "en" ? form.titleEn : form.titleHi}</div>
         <span className="rounded-full bg-white/15 px-2 py-0.5 text-sm tabular-nums">
-          {hi.ui.step(Math.max(stepNo, 1), visible.length)}
+          {t.ui.step(Math.max(stepNo, 1), visible.length)}
         </span>
         <button
           type="button"
           onClick={() => setMuted((m) => !m)}
-          aria-label={muted ? hi.ui.unmute : hi.ui.mute}
+          aria-label={muted ? t.ui.unmute : t.ui.mute}
           className="rounded-full p-1.5 active:bg-white/10"
         >
           {muted ? <MuteIcon className="h-6 w-6" /> : <SpeakerIcon className="h-6 w-6" />}
@@ -103,7 +105,7 @@ export function Guide({ form, flow, setFlow, onHome, onReview }: Props) {
           <section className="flex flex-col gap-3">
             <div className="flex items-baseline justify-between gap-2">
               <span className="rounded bg-slate-800 px-2 py-0.5 font-mono text-sm text-white">{field.labelEn}</span>
-              <span className="text-sm font-semibold text-slate-600">{field.labelHi}</span>
+              <span className="text-sm font-semibold text-slate-600">{ft?.label}</span>
             </div>
 
             {showError && (
@@ -115,7 +117,7 @@ export function Guide({ form, flow, setFlow, onHome, onReview }: Props) {
                 type="button"
                 onClick={convo.replay}
                 className="text-left text-xl leading-relaxed text-slate-900"
-                title="फिर से सुनें"
+                title={t.ui.replay}
               >
                 {sayRest}
               </button>
@@ -123,30 +125,30 @@ export function Guide({ form, flow, setFlow, onHome, onReview }: Props) {
 
             {isSelfFill && (
               <div className="rounded-xl border-2 border-brand-100 bg-brand-50 p-3 text-brand-900">
-                <div className="mb-1 font-bold">{hi.ui.selfFill}</div>
-                <p className="text-sm leading-relaxed">{hi.ui.privateField}</p>
-                {field.findHi && (
+                <div className="mb-1 font-bold">{t.ui.selfFill}</div>
+                <p className="text-sm leading-relaxed">{t.ui.privateField}</p>
+                {ft?.find && (
                   <p className="mt-2 text-sm">
-                    <span className="font-semibold">📖 {hi.ui.findItIn}:</span> {field.findHi}
+                    <span className="font-semibold">📖 {t.ui.findItIn}:</span> {ft.find}
                   </p>
                 )}
               </div>
             )}
 
             {flow.partial && (
-              <CopyCard value={groupDigits(flow.partial) + " …"} caption={`अभी तक ${flow.partial.length} अंक`} />
+              <CopyCard value={groupDigits(flow.partial) + " …"} caption={t.ui.digitsSoFar(flow.partial.length)} />
             )}
 
             {flow.candidate && (flow.phase === "confirm" || flow.phase === "info") && (
               <CopyCard
                 value={flow.candidate.display}
                 cellGroups={field.cellGroups}
-                caption={`${hi.ui.whatToWrite} · ${hi.ui.whereToWrite}${field.copyBoxes?.length ? ` · ${hi.ui.alsoWriteHere}` : ""}`}
+                caption={`${t.ui.whatToWrite} · ${t.ui.whereToWrite}${field.copyBoxes?.length ? ` · ${t.ui.alsoWriteHere}` : ""}`}
               />
             )}
 
             {flow.phase === "repeatEntry" && (
-              <div className="rounded-lg bg-brand-50 px-3 py-2 text-brand-900">🔒 दूसरी बार जाँच रहे हैं…</div>
+              <div className="rounded-lg bg-brand-50 px-3 py-2 text-brand-900">{t.ui.secondCheck}</div>
             )}
 
             {field.type === "denominations" && (flow.phase === "ask" || flow.phase === "confirm") && (
@@ -156,8 +158,8 @@ export function Guide({ form, flow, setFlow, onHome, onReview }: Props) {
             {/* Never show what was heard on a private step, in case someone reads out their number */}
             {convo.interim && !isSelfFill && <p className="italic text-slate-500">“{convo.interim}”</p>}
             {convo.micError && <p className="text-sm text-red-700">{convo.micError}</p>}
-            {convo.micBlocked && <p className="text-sm text-amber-800">{hi.mic.blocked}</p>}
-            {convo.noHindiVoice && !muted && <p className="text-sm text-amber-800">{hi.mic.noHindiVoice}</p>}
+            {convo.micBlocked && <p className="text-sm text-amber-800">{t.mic.blocked}</p>}
+            {convo.noVoice && !muted && <p className="text-sm text-amber-800">{t.mic.noVoice}</p>}
           </section>
         ) : (
           <section className="flex flex-col items-center gap-4 py-4 text-center">
@@ -167,7 +169,7 @@ export function Guide({ form, flow, setFlow, onHome, onReview }: Props) {
               onClick={onReview}
               className="w-full rounded-2xl bg-emerald-600 py-4 text-xl font-bold text-white shadow-lg"
             >
-              {hi.ui.seeAll}
+              {t.ui.seeAll}
             </button>
           </section>
         )}
@@ -183,7 +185,7 @@ export function Guide({ form, flow, setFlow, onHome, onReview }: Props) {
                 onClick={() => convo.act("no")}
                 className="flex-1 rounded-2xl border-2 border-red-300 bg-white py-4 text-lg font-bold text-red-700 active:bg-red-50"
               >
-                ✗ {hi.ui.no}
+                ✗ {t.ui.no}
               </button>
               <MicButton status={convo.status} size="sm" onClick={convo.toggleMic} disabled={!convo.sttSupported || convo.micBlocked} />
               <button
@@ -191,7 +193,7 @@ export function Guide({ form, flow, setFlow, onHome, onReview }: Props) {
                 onClick={() => convo.act("yes")}
                 className="flex-1 rounded-2xl bg-emerald-600 py-4 text-lg font-bold text-white active:bg-emerald-700"
               >
-                ✓ {isSelfFill ? hi.ui.checkedIt : hi.ui.yes}
+                ✓ {isSelfFill ? t.ui.checkedIt : t.ui.yes}
               </button>
             </div>
           ) : flow.phase === "info" ? (
@@ -202,7 +204,7 @@ export function Guide({ form, flow, setFlow, onHome, onReview }: Props) {
                 onClick={() => convo.act("yes")}
                 className="flex-1 rounded-2xl bg-brand-900 py-4 text-lg font-bold text-white"
               >
-                {isSelfFill ? `✓ ${hi.ui.writtenIt}` : `${hi.ui.next} →`}
+                {isSelfFill ? `✓ ${t.ui.writtenIt}` : `${t.ui.next} →`}
               </button>
             </div>
           ) : (
@@ -213,20 +215,20 @@ export function Guide({ form, flow, setFlow, onHome, onReview }: Props) {
 
           <div className="flex flex-wrap justify-center gap-2">
             <button type="button" className={smallBtn} onClick={() => convo.act("repeat")}>
-              🔁 {hi.ui.repeat}
+              🔁 {t.ui.repeat}
             </button>
             <button type="button" className={smallBtn} onClick={() => convo.act("explain")}>
-              ❓ {hi.ui.explain}
+              ❓ {t.ui.explain}
             </button>
             <button type="button" className={smallBtn} onClick={() => convo.act("back")}>
-              ← {hi.ui.back}
+              ← {t.ui.back}
             </button>
             <button type="button" className={smallBtn} onClick={() => convo.act("skip")}>
-              {hi.ui.skip} →
+              {t.ui.skip} →
             </button>
             <button type="button" className={smallBtn} onClick={() => setTyping((t) => !t)}>
               <KeyboardIcon className="mr-1 inline h-4 w-4" />
-              {hi.ui.type}
+              {t.ui.type}
             </button>
           </div>
 
@@ -241,12 +243,12 @@ export function Guide({ form, flow, setFlow, onHome, onReview }: Props) {
               <input
                 value={typed}
                 onChange={(e) => setTyped(e.target.value)}
-                placeholder={hi.ui.typePlaceholder}
+                placeholder={t.ui.typePlaceholder}
                 className="min-w-0 flex-1 rounded-xl border border-slate-300 px-3 py-2 text-lg"
                 inputMode={field.type === "accountNumber" || field.type === "mobile" ? "numeric" : "text"}
               />
               <button type="submit" className="rounded-xl bg-brand-900 px-4 font-semibold text-white">
-                {hi.ui.send}
+                {t.ui.send}
               </button>
             </form>
           )}
