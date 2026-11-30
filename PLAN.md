@@ -93,7 +93,7 @@ unsupported browser, edit from copy sheet, no key / quota used, blurry upload.
 | 5 ✅ | Real slip image + mapped boxes + copy sheet | highlight lands on the right box (real public-sector bank slip, name blurred) |
 | 6 ✖ | ~~Backend AI: extract + normalize~~ | dropped for this build (no Gemini); "upload any form" shown as coming soon |
 | 7 ✅ | Phone voice polish (tap-unlock, permission-aware mic, wake lock); deploy frontend on Vercel (owner) | works on phone via https link |
-| 8 | Clean-clone Docker test without key | submission-ready |
+| 8 ✅ | Clean-clone Docker test without key | passed 30 Nov: fresh clone → `docker compose up --build` (46 s) → app on :3000, /api/health ok, full flow works |
 
 ## Submission checklist
 
