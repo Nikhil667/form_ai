@@ -4,7 +4,7 @@
 
 A voice-first, mobile-first web app (PWA) that guides people through unfamiliar paper forms, starting with a bank cash deposit slip. The user picks the language they want to talk in (**Hindi or English** today); the form itself stays in English. The app explains each box in simple language, understands spoken answers, checks them, and shows exactly what to write in which box.
 
-> **Live demo: https://nivaforms.vercel.app** (open in Chrome, allow the microphone) · Demo video: _add your YouTube link here_
+> **Live demo: https://nivaforms.vercel.app** (open in Chrome, allow the microphone) · **Full walkthrough video (5 min): https://youtu.be/g7LB0wcYCAI**
 
 ---
 
@@ -28,7 +28,7 @@ This is a **form-literacy** problem more than a translation problem. NivaForms d
 
 The app **never asks for, hears, shows or stores** the **account number, mobile number or PAN**. It explains where to find each one ("पासबुक का पहला पन्ना"), the user writes it straight onto the paper, and the app then asks them to **check it themselves** against the passbook or card. If someone reads their number out anyway, the app stops them ("रुकिए! यह आपकी निजी जानकारी है…"), doesn't repeat it, and doesn't keep it.
 
-Nothing is saved anywhere. Answers live only in the open browser tab and disappear when it closes. There are no accounts, no database and no analytics.
+NivaForms saves nothing. Answers live only in the open browser tab and disappear when it closes. There are no accounts, no database and no analytics. Speech recognition is done by the browser's speech service (in Chrome, audio is sent to Google to turn it into text), which is one more reason the app never asks for private numbers out loud.
 
 ### Voice commands (any time)
 
@@ -48,7 +48,7 @@ Every command also has an on-screen button. Typing works as a fallback everywher
 | Situation | What the app says / does |
 |---|---|
 | Notes don't add up | "इनका जोड़ 2,300 रुपये होता है, पर रक़म 2,500 रुपये लिखी है। 200 रुपये का फ़र्क है।" The tap-counter is pre-filled to fix it. |
-| ₹2000 notes mentioned | Explains they can't be deposited at a branch; leave that row blank |
+| ₹2000 notes mentioned | Explains they are still legal tender but, per RBI since Oct 2023, deposited at RBI Issue Offices or by India Post rather than bank branches; leave that row blank |
 | Account number read out loud | Stops the user, discards it, asks them to write it on paper |
 | Unclear answer twice | Suggests typing instead |
 | Mic blocked / browser without speech | Explains how to allow the mic; typing mode |
