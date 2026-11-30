@@ -67,8 +67,10 @@ export const hi = {
   notesNotUnderstood: "मुझे नोट समझ नहीं आए। ऐसे बोलिए: पाँच सौ के चार नोट और सौ के पाँच नोट।",
   notesPartlyUnderstood: (bits: string) => `यह हिस्सा समझ नहीं आया: ${bits}।`,
   notesMatch: "रक़म से मेल खाता है",
+  // RBI: ₹2000 notes remain legal tender, but since 7 Oct 2023 they are deposited or exchanged
+  // only at RBI Issue Offices (or sent by India Post), not at bank branches. Re-check if RBI changes this.
   withdrawnNotes:
-    "₹2000 के नोट अब आम बैंक शाखा में जमा नहीं होते, इसलिए 2000 वाली लाइन खाली छोड़ें। बाकी नोट फिर से बताइए।",
+    "₹2000 के नोट अब भी वैध हैं, पर RBI ने इन्हें चलन से वापस ले लिया है। अक्टूबर 2023 से ये बैंक शाखा में जमा नहीं होते; इन्हें RBI के दफ़्तर में या डाक से जमा किया जाता है। इस पर्ची पर 2000 वाली लाइन खाली छोड़ें, और बाकी नोट फिर से बताइए।",
   notesMismatch: (notes: string, total: string, amount: string, diff: string) =>
     `आपने बताया: ${notes}। इनका जोड़ ${total} रुपये होता है, पर रक़म ${amount} रुपये लिखी है। ${diff} रुपये का फ़र्क है। नोट फिर से गिनकर बोलिए।`,
 
@@ -94,7 +96,8 @@ export const hi = {
     uploadSoonDetail: "बैंक, स्कूल, अस्पताल के किसी भी फॉर्म के लिए",
     language: "आपकी भाषा",
     formLanguage: "फॉर्म की भाषा",
-    privacy: "आपकी जानकारी कहीं सेव नहीं होती। पेज बंद करते ही सब मिट जाता है।",
+    privacy:
+      "NivaForms आपकी जानकारी सेव नहीं करता, पेज बंद करते ही सब मिट जाता है। आवाज़ को टेक्स्ट में बदलने के लिए ब्राउज़र उसे Google की सेवा को भेजता है।",
     browserWarning: "आवाज़ वाला फ़ीचर Chrome या Edge में चलता है। यहाँ आप टाइप करके इस्तेमाल कर सकते हैं।",
     start: "शुरू करें",
     yes: "हाँ, सही है",

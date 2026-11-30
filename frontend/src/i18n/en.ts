@@ -67,7 +67,7 @@ export const en: Strings = {
   notesPartlyUnderstood: (bits) => `I didn't understand this part: ${bits}.`,
   notesMatch: "this matches the amount",
   withdrawnNotes:
-    "₹2000 notes can no longer be deposited at a regular bank branch, so leave the 2000 row blank. Please tell me the other notes again.",
+    "₹2000 notes are still legal tender, but the RBI has withdrawn them. Since October 2023 they are not deposited at bank branches; they go to an RBI office or by India Post. Leave the 2000 row blank on this slip, and tell me the other notes again.",
   notesMismatch: (notes, total, amount, diff) =>
     `You said: ${notes}. That adds up to ${total} rupees, but the amount is ${amount} rupees. The difference is ${diff} rupees. Please count the notes again and tell me.`,
 
@@ -91,7 +91,8 @@ export const en: Strings = {
     uploadSoonDetail: "For any bank, school or hospital form",
     language: "Your language",
     formLanguage: "Form language",
-    privacy: "Nothing you say is saved. Everything is cleared when you close the page.",
+    privacy:
+      "NivaForms saves nothing, and everything is cleared when you close the page. To turn your voice into text, your browser sends it to Google's speech service.",
     browserWarning: "Voice works in Chrome or Edge. Here you can type instead.",
     start: "Start",
     yes: "Yes, correct",
